@@ -81,7 +81,8 @@
 
           <div class="instant-bar" role="group" aria-label="Quick start actions">
             <span class="instant-hint">Start in 1 click:</span>
-            <button type="button" class="btn btn-primary btn-sm" id="hero-csv-btn">Try Messy CSV</button>
+            <button type="button" class="btn btn-primary btn-sm" id="hero-finance-btn">Try Messy Finance</button>
+            <button type="button" class="btn btn-soft btn-sm" id="hero-csv-btn">Try Messy CSV</button>
             <button type="button" class="btn btn-soft btn-sm" id="hero-json-btn">Try Nested JSON</button>
             <label class="btn btn-secondary btn-sm file-picker-label">
               Drop / Choose File
@@ -113,6 +114,34 @@
       <!-- Live Split-Pane Workbench -->
       <section id="tool" class="tool-section" aria-label="CSV and JSON Cleaner workbench">
         <div class="container">
+          <!-- Plain-English 1-Click Goal Bar -->
+          <div class="goal-bar" role="group" aria-label="What do you want to fix today?">
+            <span class="goal-bar-label">What do you want to fix today?</span>
+            <div class="goal-pills">
+              <button type="button" class="goal-pill" id="goal-excel-btn" title="Turns on UTF-8 BOM for Vietnamese/accented text, keeps leading zeros in phones/ZIPs, and drops blank rows.">
+                Fix for Excel
+              </button>
+              <button type="button" class="goal-pill" id="goal-contacts-btn" title="Trims extra spaces, removes duplicate rows, drops blank rows, and tidies column names to Title Case.">
+                Clean Contact List
+              </button>
+              <button type="button" class="goal-pill" id="goal-money-btn" title="Converts (1,250.00) to -1250.00, strips currency symbols, standardizes dates to YYYY-MM-DD, and drops blank rows.">
+                Fix Sales / Money Sheet
+              </button>
+              <button type="button" class="goal-pill" id="goal-ai-safe-btn" title="Masks emails, phone numbers, and card-like digits so you can paste safely into ChatGPT or Claude (Pro).">
+                Safe for AI / ChatGPT <span class="pro-chip" id="goal-ai-pro-chip">PRO</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Smart Auto-Detect Summary Banner -->
+          <div class="smart-detect-banner" id="smart-detect-banner" role="status" aria-live="polite" hidden>
+            <div class="smart-detect-text">
+              <span class="smart-detect-dot" aria-hidden="true"></span>
+              <span id="smart-detect-message"></span>
+            </div>
+            <button type="button" class="btn btn-primary btn-xs" id="smart-fix-btn">Fix Recommended Issues</button>
+          </div>
+
           <div class="workbench-split">
             <!-- Left Pane: Input -->
             <div class="panel">
@@ -131,6 +160,7 @@
 
               <div class="sample-bar">
                 <span class="sample-label">Load:</span>
+                <button type="button" class="btn btn-soft btn-xs" id="sample-finance-btn">Messy Finance</button>
                 <button type="button" class="btn btn-soft btn-xs" id="sample-csv-btn">Messy CSV</button>
                 <button type="button" class="btn btn-soft btn-xs" id="sample-json-btn">Nested JSON</button>
                 <label class="btn btn-secondary btn-xs file-picker-label">
@@ -171,10 +201,16 @@
                 <div class="panel-title-group">
                   <h2 class="panel-title">Output</h2>
                   <div class="segmented" role="tablist" aria-label="Output view mode">
-                    <button type="button" role="tab" class="seg-btn is-active" data-view="table" aria-selected="true">
+                    <button type="button" role="tab" class="seg-btn is-active" data-view="table" aria-selected="true" title="Interactive cleaned data preview">
                       Table
                     </button>
-                    <button type="button" role="tab" class="seg-btn" data-view="raw" aria-selected="false">
+                    <button type="button" role="tab" class="seg-btn" data-view="profile" aria-selected="false" title="Column Profile &amp; data health warnings">
+                      Health Check <span class="tab-badge tab-badge-warn" id="profile-issue-badge" hidden>0</span>
+                    </button>
+                    <button type="button" role="tab" class="seg-btn" data-view="changes" aria-selected="false" title="Cell-by-cell Changes audit log">
+                      What Changed <span class="tab-badge tab-badge-good" id="changes-count-badge" hidden>0</span>
+                    </button>
+                    <button type="button" role="tab" class="seg-btn" data-view="raw" aria-selected="false" title="Copyable raw formatted output">
                       Raw
                     </button>
                   </div>
@@ -192,11 +228,11 @@
 
               <div class="output-toolbar">
                 <div class="format-tabs" role="group" aria-label="Export format">
-                  <button type="button" class="format-tab is-active" data-format="csv">CSV</button>
-                  <button type="button" class="format-tab" data-format="json">JSON</button>
-                  <button type="button" class="format-tab" data-format="tsv">TSV</button>
-                  <button type="button" class="format-tab" data-format="markdown">Markdown</button>
-                  <button type="button" class="format-tab" data-format="sql">SQL INSERT</button>
+                  <button type="button" class="format-tab is-active" data-format="csv" title="Spreadsheet-friendly CSV export">Excel CSV</button>
+                  <button type="button" class="format-tab" data-format="json" title="Developer JSON array export">JSON</button>
+                  <button type="button" class="format-tab" data-format="tsv" title="Tab-separated values for Sheets/Excel paste">TSV</button>
+                  <button type="button" class="format-tab" data-format="markdown" title="Markdown table for Notion, GitHub, or docs">Markdown</button>
+                  <button type="button" class="format-tab" data-format="sql" title="Escaped SQL INSERT statements">SQL</button>
                 </div>
 
                 <div class="output-suboptions">
@@ -210,6 +246,14 @@
                     />
                     <kbd class="search-kbd" aria-hidden="true">/</kbd>
                   </div>
+                  <label class="inline-check" id="csv-bom-opt" title="Adds UTF-8 BOM so Microsoft Excel displays Vietnamese, accented EU, and CJK characters properly.">
+                    <input type="checkbox" id="opt-include-bom" checked />
+                    <span>Fix accents in Excel (UTF-8 BOM)</span>
+                  </label>
+                  <label class="inline-check" id="csv-excel-ids-opt" title="Wraps leading-zero IDs (0901234567, 00501) and 15+ digit integers as =\"...\" for Excel. Note: standard CSV parsers will see =\"...\".">
+                    <input type="checkbox" id="opt-excel-safe-ids" />
+                    <span>Keep leading 0s in phones/ZIPs</span>
+                  </label>
                   <label class="inline-check" id="json-pretty-opt" hidden>
                     <input type="checkbox" id="opt-json-pretty" checked />
                     <span>Pretty</span>
@@ -239,6 +283,49 @@
                   <thead id="preview-thead"></thead>
                   <tbody id="preview-tbody"></tbody>
                 </table>
+              </div>
+
+              <div id="profile-view" class="table-wrap" hidden>
+                <div class="profile-summary-bar" id="profile-summary-bar"></div>
+                <table class="data-table profile-table" id="profile-table" hidden>
+                  <thead>
+                    <tr>
+                      <th>Column</th>
+                      <th>Type</th>
+                      <th>Non-empty</th>
+                      <th>Empty</th>
+                      <th>Unique</th>
+                      <th>Dupes</th>
+                      <th>Len</th>
+                      <th>Samples</th>
+                      <th>Health Flags</th>
+                    </tr>
+                  </thead>
+                  <tbody id="profile-tbody"></tbody>
+                </table>
+                <div class="empty-state" id="profile-empty-state">
+                  <p><strong>No data to profile yet</strong></p>
+                  <p class="muted">Load a file or click <em>Try Messy Finance</em> to inspect column types, duplicates, leading zeros, and health warnings.</p>
+                </div>
+              </div>
+
+              <div id="changes-view" class="table-wrap" hidden>
+                <div class="changes-summary-bar" id="changes-summary-bar"></div>
+                <table class="data-table changes-table" id="changes-table" hidden>
+                  <thead>
+                    <tr>
+                      <th>Row</th>
+                      <th>Column</th>
+                      <th>Before → After</th>
+                      <th>Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody id="changes-tbody"></tbody>
+                </table>
+                <div class="empty-state" id="changes-empty-state">
+                  <p><strong>No cell changes recorded</strong></p>
+                  <p class="muted">Load messy data or toggle cleaning rules to inspect a live cell-by-cell diff and dropped-row audit log.</p>
+                </div>
               </div>
 
               <div id="raw-view" class="raw-wrap" hidden>
@@ -299,48 +386,48 @@
 
             <div class="controls-grid">
               <div class="control-group">
-                <div class="control-group-title">Whitespace &amp; Encoding</div>
-                <label class="toggle-row">
+                <div class="control-group-title">Text &amp; Spaces</div>
+                <label class="toggle-row" title="Removes leading/trailing spaces and collapses double spaces inside cells.">
                   <input type="checkbox" id="opt-trim" checked />
-                  <span>Trim edges &amp; collapse spaces</span>
+                  <span>Trim extra spaces</span>
                 </label>
-                <label class="toggle-row">
+                <label class="toggle-row" title="Strips hidden UTF-8 BOM bytes, fixes Windows/Mac line breaks, smart curly quotes, and non-breaking spaces.">
                   <input type="checkbox" id="opt-standardize" checked />
-                  <span>Strip BOM, fix CRLF, smart quotes &amp; NBSP</span>
+                  <span>Clean hidden characters &amp; smart quotes</span>
                 </label>
-                <label class="toggle-row">
+                <label class="toggle-row" title="Turn off if your CSV/TSV starts directly with data instead of column headers.">
                   <input type="checkbox" id="opt-has-header" checked />
-                  <span>First row is header (CSV/TSV)</span>
+                  <span>First row has column names</span>
                 </label>
               </div>
 
               <div class="control-group">
-                <div class="control-group-title">Rows &amp; Dedup</div>
-                <label class="toggle-row">
+                <div class="control-group-title">Duplicate &amp; Blank Rows</div>
+                <label class="toggle-row" title="Deletes rows where every cell is empty.">
                   <input type="checkbox" id="opt-remove-empty" checked />
-                  <span>Remove empty rows</span>
+                  <span>Drop blank rows</span>
                 </label>
-                <label class="toggle-row">
+                <label class="toggle-row" title="Keeps the first matching row and removes repeats.">
                   <input type="checkbox" id="opt-dedupe" checked />
                   <span>Remove duplicate rows</span>
                 </label>
                 <div class="field-row">
-                  <label for="opt-dedupe-key">Key column</label>
+                  <label for="opt-dedupe-key">Match duplicates by</label>
                   <select id="opt-dedupe-key" class="select">
-                    <option value="">All columns (exact row match)</option>
+                    <option value="">Entire row (all columns)</option>
                   </select>
                 </div>
               </div>
 
               <div class="control-group">
-                <div class="control-group-title">Headers &amp; Structure</div>
-                <label class="toggle-row">
+                <div class="control-group-title">Columns &amp; Format</div>
+                <label class="toggle-row" title="Flattens nested JSON objects into dot-notation spreadsheet columns.">
                   <input type="checkbox" id="opt-flatten-json" checked />
-                  <span>Flatten nested JSON (dot-notation)</span>
+                  <span>Unpack nested JSON into columns</span>
                 </label>
                 <div class="field-grid-2">
                   <div class="field-row">
-                    <label for="opt-header-style">Header style</label>
+                    <label for="opt-header-style">Column name style</label>
                     <select id="opt-header-style" class="select">
                       <option value="keep">Keep original</option>
                       <option value="snake_case">snake_case</option>
@@ -349,7 +436,7 @@
                     </select>
                   </div>
                   <div class="field-row">
-                    <label for="opt-format">Format</label>
+                    <label for="opt-format">File type</label>
                     <select id="opt-format" class="select">
                       <option value="auto">Auto-detect</option>
                       <option value="csv">CSV</option>
@@ -359,7 +446,7 @@
                   </div>
                 </div>
                 <div class="field-row">
-                  <label for="opt-delimiter">CSV delimiter</label>
+                  <label for="opt-delimiter">Separator</label>
                   <select id="opt-delimiter" class="select">
                     <option value="auto">Auto (, / tab / ;)</option>
                     <option value=",">Comma (,)</option>
@@ -370,7 +457,7 @@
               </div>
 
               <div class="control-group">
-                <div class="control-group-title">Values</div>
+                <div class="control-group-title">Numbers &amp; Dates</div>
                 <div class="field-grid-2">
                   <div class="field-row">
                     <label for="opt-column-case">Text casing</label>
@@ -389,27 +476,80 @@
                   </div>
                 </div>
 
-                <label class="toggle-row">
+                <label class="toggle-row" title="Safely turns accounting negatives like (1,250.00) or ($250) into -1250.00 and removes $, €, £, ₫ symbols. Leaves notes like pending (250) untouched.">
                   <input type="checkbox" id="opt-clean-numbers" />
-                  <span>Extract numbers (<code>$€£¥</code>, commas)</span>
+                  <span>Turn (250) into -250 &amp; remove $</span>
                 </label>
                 <div class="field-row" id="clean-numbers-scope-row" hidden>
-                  <label for="opt-clean-numbers-target">Numbers column</label>
+                  <label for="opt-clean-numbers-target">Money column</label>
                   <select id="opt-clean-numbers-target" class="select">
                     <option value="">All numeric-looking columns</option>
                   </select>
                 </div>
 
-                <label class="toggle-row">
-                  <input type="checkbox" id="opt-normalize-dates" />
-                  <span>ISO dates (<code>YYYY-MM-DD</code>, MM/DD)</span>
-                </label>
+                <div class="field-row">
+                  <label for="opt-normalize-dates">Make dates consistent (YYYY-MM-DD)</label>
+                  <select id="opt-normalize-dates" class="select">
+                    <option value="off">Keep as-is</option>
+                    <option value="iso-mdy">Month/Day (MM/DD → YYYY-MM-DD)</option>
+                    <option value="iso-dmy">Day/Month (DD/MM → YYYY-MM-DD)</option>
+                  </select>
+                </div>
                 <div class="field-row" id="normalize-dates-scope-row" hidden>
-                  <label for="opt-normalize-dates-target">Dates column</label>
+                  <label for="opt-normalize-dates-target">Date column</label>
                   <select id="opt-normalize-dates-target" class="select">
                     <option value="">All date-looking columns</option>
                   </select>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Collapsible Transform Pipeline Drawer -->
+          <div class="panel pipeline-panel" id="pipeline-panel">
+            <div class="panel-header pipeline-header">
+              <div class="panel-title-group">
+                <button type="button" class="pipeline-toggle-btn" id="pipeline-toggle-btn" aria-expanded="true" aria-controls="pipeline-body">
+                  <svg class="pipeline-chevron" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9" /></svg>
+                  <h2 class="panel-title">Transform Pipeline</h2>
+                </button>
+                <span class="format-badge" id="pipeline-count-badge">0 / 2 free</span>
+                <span class="muted pipeline-subhint">Chain find/replace, rename, split, merge, fill-down, filter &amp; PII redaction</span>
+              </div>
+              <div class="panel-header-actions">
+                <button type="button" class="btn btn-soft btn-xs" id="quick-pii-btn" title="Mask emails, phones, and card-like numbers (Pro)">
+                  Mask PII <span class="pro-chip" id="pii-pro-chip">PRO</span>
+                </button>
+                <button type="button" class="btn btn-ghost btn-xs" id="pipeline-clear-btn">Clear rules</button>
+              </div>
+            </div>
+
+            <div class="pipeline-body" id="pipeline-body">
+              <form id="pipeline-add-form" class="pipeline-builder">
+                <div class="field-row">
+                  <label for="rule-type-select">Step type</label>
+                  <select id="rule-type-select" class="select">
+                    <option value="replace">Find &amp; Replace</option>
+                    <option value="rename">Rename Column</option>
+                    <option value="drop">Drop Column(s)</option>
+                    <option value="keep">Keep / Reorder Columns</option>
+                    <option value="fillDown">Fill Down Blanks</option>
+                    <option value="split">Split Column</option>
+                    <option value="merge">Merge Columns</option>
+                    <option value="filter">Filter Rows</option>
+                    <option value="maskPii">Mask PII (Pro)</option>
+                  </select>
+                </div>
+
+                <div id="rule-dynamic-fields" class="rule-dynamic-fields"></div>
+
+                <button type="submit" class="btn btn-primary btn-sm pipeline-add-btn" id="pipeline-add-btn">
+                  + Add Step
+                </button>
+              </form>
+
+              <div id="pipeline-rules-list" class="pipeline-rules-list">
+                <div class="pipeline-empty muted">No pipeline steps yet — add up to 2 steps free, or unlock unlimited chains &amp; JSON recipes with Pro.</div>
               </div>
             </div>
           </div>
@@ -484,12 +624,12 @@
               <div class="price-amount">$0 <span class="price-term">forever</span></div>
               <p class="muted">Everything you need for fast, private single-file cleanup.</p>
               <ul class="price-list">
-                <li>Paste or drop one CSV, TSV, or JSON file at a time</li>
-                <li>All cleaning rules, dedupe &amp; header normalization</li>
-                <li>Nested JSON flattening</li>
-                <li>Searchable preview table with live metrics</li>
-                <li>Export CSV, JSON, TSV, Markdown &amp; SQL INSERT</li>
-                <li>100% local &amp; offline-ready</li>
+                <li>Everything in Core Cleaner (100% free)</li>
+                <li>Column <strong>Profile</strong> &amp; Data Health warnings</li>
+                <li>Cell-level <strong>Changes</strong> diff &amp; audit log</li>
+                <li>UTF-8 BOM, accounting negatives &amp; Excel-safe IDs</li>
+                <li>Up to 2 live Transform Pipeline steps to try</li>
+                <li>All 5 exports (CSV, JSON, TSV, MD, SQL)</li>
               </ul>
               <a href="#tool" class="btn btn-secondary btn-block">Use Free Now</a>
             </div>
@@ -498,13 +638,14 @@
               <div class="price-badge-top">One-Time · Polar.sh</div>
               <div class="price-tier">Pro Pack</div>
               <div class="price-amount"><span id="pro-price">$15</span> <span class="price-term" id="pro-term">one-time</span></div>
-              <p class="muted">Lifetime unlock for repeat workflows — checkout opens directly on Polar.sh.</p>
+              <p class="muted">Lifetime unlock for repeatable data workflows — saves hours every week without subscriptions.</p>
               <ul class="price-list">
                 <li>Everything in Free</li>
-                <li>Batch multi-file cleaning &amp; merged export</li>
-                <li>Saved cleaning presets in your browser</li>
+                <li><strong>Unlimited</strong> chained Transform Pipeline steps</li>
+                <li><strong>PII Redaction</strong> (emails, phones, card-like digits)</li>
+                <li><strong>Reusable Recipes:</strong> Save, Export &amp; Import JSON</li>
+                <li><strong>Batch Multi-File</strong> clean &amp; merge + schema mismatch alerts</li>
                 <li>Commercial / team-use license note</li>
-                <li>Local-first guarantee (still zero uploads)</li>
               </ul>
               <a
                 href="https://buy.polar.sh/polar_cl_tbIF8KKZIw86kM14m7xs5BdcsrppeLPKhoEfm3AB0Nr"
@@ -521,6 +662,29 @@
               <button type="button" class="btn btn-ghost btn-xs price-license-link" id="open-license-modal-btn">
                 Already have a license key? Activate
               </button>
+            </div>
+          </div>
+
+          <!-- Honest FAQ -->
+          <div class="faq-wrap">
+            <h3 class="faq-title">Frequently asked questions</h3>
+            <div class="faq-grid">
+              <details class="faq-item">
+                <summary>Do my files ever get uploaded to a server?</summary>
+                <p>No. Parsing, profiling, cleaning, pipeline steps, and exports run 100% locally in your browser memory. The only optional network request is checking a Pro license key against Polar.sh.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Why are UTF-8 BOM and Excel-safe IDs useful?</summary>
+                <p>Desktop Excel misreads UTF-8 Vietnamese/accented/CJK text without a BOM, and strips leading zeros on phones/ZIPs (turning 16-digit order IDs into <code>1.23E+15</code>). Toggle <code>UTF-8 BOM</code> ON for Excel text, and opt into <code>Excel-safe IDs</code> when opening CSVs in Excel.</p>
+              </details>
+              <details class="faq-item">
+                <summary>What happens to prose like <code>pending (250)</code>?</summary>
+                <p>TidyData only coerces pure numeric/currency cells such as <code>(1,250.00)</code> or <code>($250)</code>. Mixed text notes and impossible dates like <code>2026-13-45</code> stay completely untouched.</p>
+              </details>
+              <details class="faq-item">
+                <summary>How does the $15 one-time Pro license work?</summary>
+                <p>You pay once on Polar.sh (no subscription) and receive a <code>TIDY-...</code> license key. Activate it right inside this app to unlock unlimited pipeline chains, PII redaction, JSON recipe import/export, and batch multi-file merging.</p>
+              </details>
             </div>
           </div>
         </div>
@@ -678,12 +842,21 @@
             type="text"
             id="preset-name-input"
             class="input"
-            placeholder="Preset name (e.g. Stripe CSV -> snake_case)"
+            placeholder="Recipe name (e.g. Monthly Finance -> SQL)"
             maxlength="60"
             required
           />
           <button type="submit" class="btn btn-primary btn-sm">Save Current</button>
         </form>
+
+        <div class="recipe-io-bar">
+          <button type="button" class="btn btn-secondary btn-xs" id="export-recipe-btn">Export Recipe JSON</button>
+          <label class="btn btn-secondary btn-xs file-picker-label">
+            Import Recipe JSON
+            <input type="file" id="import-recipe-input" accept=".json,application/json" hidden />
+          </label>
+          <span class="muted" style="font-size:0.75rem;">Includes cleaning options + pipeline steps</span>
+        </div>
 
         <div id="presets-list" class="presets-list"></div>
 
@@ -717,6 +890,8 @@
           </label>
           <span id="batch-summary-meta" class="muted">No files selected yet.</span>
         </div>
+
+        <div id="batch-schema-alert" class="alert alert-warning" role="status" hidden></div>
 
         <div id="batch-results-wrap" class="batch-results-wrap" hidden>
           <table class="data-table">

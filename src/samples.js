@@ -16,6 +16,17 @@ export const SAMPLE_CSV = `\uFEFF  Customer ID ,  Full Name  , Email Address ,  
 1006, Frank   Miller ,  FRANK.M@example.com ,  BOSTON , 12/10/2025 , "$340.75" , "VIP, free shipping"
 `;
 
+export const SAMPLE_FINANCE_CSV = `\uFEFF  Order ID ,  Customer Name , Email , Phone , Postal , Order Date , Amount , Note
+1234567890123456,  Nguyễn  Minh Châu , chau.nguyen@example.vn , 0901234567 , 00501 , 12/28/2026 , "$1,250.50" ,  VIP  delivery
+9876543210987654,  Trần Quốc   Bảo , bao.tran@example.vn , 0912345678 , 02108 , "Dec 5, 2026" , "(1,250.00)" , Refund processed
+2345678901234567,  “José”  García , jose.garcia@example.es , +34 612 345 678 , 08001 , 2026/11/19 , "€149.25" ,  pending (250)
+, , , , , , ,
+3456789012345678, François\u00A0Müller , bad-email@ , 0987654321 , 01234 , 2026-13-45 , "($250)" , Test card 4111-1111-1111-4242
+1234567890123456,  Nguyễn  Minh Châu , chau.nguyen@example.vn , 0901234567 , 00501 , 12/28/2026 , "$1,250.50" ,  VIP  delivery
+4567890123456789,  Lê  Thảo Vy , vy.le@example.vn , 0933456789 , 00901 , 12/09/2026 , "₫375,000" , TidyData Pro order
+5678901234567890,  Emma   Watson , emma.w@example.co.uk , +44 7700 900123 , 07030 , "Dec 14, 2026" , "£99.50" , Normal invoice
+`;
+
 export const SAMPLE_JSON = JSON.stringify(
   [
     {

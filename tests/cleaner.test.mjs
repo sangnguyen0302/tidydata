@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  MAX_CHANGELOG_CELLS,
   cleanDataset,
   detectFormat,
   escapeSQLValue,
   extractNumericString,
   flattenObject,
   formatOutput,
+  isAccountingNegative,
+  isExcelSafeId,
   normalizeDateString,
   normalizeHeader,
   normalizeText,
@@ -19,7 +22,7 @@ import {
   toSQLInserts,
   toTSV,
 } from '../src/cleaner.js';
-import { SAMPLE_CSV, SAMPLE_JSON } from '../src/samples.js';
+import { SAMPLE_CSV, SAMPLE_FINANCE_CSV, SAMPLE_JSON } from '../src/samples.js';
 import { CONFIG, isCheckoutConfigured } from '../src/config.js';
 
 test('parseCSV handles UTF-8 BOM, embedded commas, newlines, escaped quotes, and CRLF', () => {
@@ -278,4 +281,78 @@ test('built-in samples and Polar.sh checkout config are clean and honest', () =>
   );
   assert.equal(isCheckoutConfigured(), true);
   assert.equal(isCheckoutConfigured('#buy-pro'), false);
+});
+
+test('v2 UTF-8 BOM CSV export and Excel-safe leading zeros / long IDs', () => {
+  const headers = ['name', 'phone', 'zip', 'order_id', 'count'];
+  const rows = [['Nguyễn Minh Châu', '0901234567', '00501', '12345678901234567', '0']];
+
+  const bomCsv = toCSV(headers, rows, { includeBom: true, excelSafeIds: true });
+  assert.equal(bomCsv.charCodeAt(0), 0xfeff);
+  assert.ok(bomCsv.includes('="0901234567"'));
+  assert.ok(bomCsv.includes('="00501"'));
+  assert.ok(bomCsv.includes('="12345678901234567"'));
+  // Single "0" must NOT be wrapped as formula
+  assert.ok(bomCsv.endsWith(',0'));
+
+  assert.equal(isExcelSafeId('0901234567'), true);
+  assert.equal(isExcelSafeId('1234567890123456'), true);
+  assert.equal(isExcelSafeId('0'), false);
+  assert.equal(isExcelSafeId('0.50'), false);
+  assert.equal(isExcelSafeId('42'), false);
+});
+
+test('v2 accounting negatives, currencies (including VND), and mixed-text safety', () => {
+  assert.equal(isAccountingNegative('(1,250.00)'), true);
+  assert.equal(isAccountingNegative('($250)'), true);
+  assert.equal(isAccountingNegative('pending (250)'), false);
+  assert.equal(isAccountingNegative('ref (12)'), false);
+
+  assert.equal(extractNumericString('(1,250.00)'), '-1250.00');
+  assert.equal(extractNumericString('($250)'), '-250');
+  assert.equal(extractNumericString('$1,250.50'), '1250.50');
+  assert.equal(extractNumericString('₫375,000'), '375000');
+  assert.equal(extractNumericString('€99.50'), '99.50');
+  assert.equal(extractNumericString('pending (250)'), 'pending (250)');
+  assert.equal(extractNumericString('ref (12)'), 'ref (12)');
+});
+
+test('v2 ISO date normalization supports explicit iso-mdy and iso-dmy and leaves invalid dates untouched', () => {
+  assert.equal(normalizeDateString('12/28/2026', 'iso-mdy'), '2026-12-28');
+  assert.equal(normalizeDateString('28/12/2026', 'iso-dmy'), '2026-12-28');
+  assert.equal(normalizeDateString('05/06/2026', 'iso-mdy'), '2026-05-06');
+  assert.equal(normalizeDateString('05/06/2026', 'iso-dmy'), '2026-06-05');
+  assert.equal(normalizeDateString('Dec 28, 2026', 'iso-dmy'), '2026-12-28');
+  assert.equal(normalizeDateString('2026/12/28', 'iso-mdy'), '2026-12-28');
+  assert.equal(normalizeDateString('2026-13-45', 'iso-mdy'), '2026-13-45');
+  assert.equal(normalizeDateString('2026-13-45', 'iso-dmy'), '2026-13-45');
+  assert.equal(normalizeDateString('12/28/2026', 'off'), '12/28/2026');
+});
+
+test('v2 cell-level changeLog tracks edits, dropped rows, and caps cleanly on large datasets', () => {
+  const res = cleanDataset(SAMPLE_FINANCE_CSV, {
+    normalizeAccountingNumbers: true,
+    normalizeDates: 'iso-mdy',
+    headerStyle: 'snake_case',
+  });
+
+  assert.equal(res.detectedFormat, 'csv');
+  assert.equal(res.stats.emptyRowsRemoved, 1);
+  assert.equal(res.stats.duplicatesRemoved, 1);
+  assert.ok(res.changeLog.totalCellChanges > 0);
+  assert.ok(res.changeLog.cells.some((c) => c.after === '-1250.00' && c.reason.includes('accounting neg')));
+  assert.ok(res.changeLog.cells.some((c) => c.after === '375000'));
+  // Ensure prose note "pending (250)" is preserved untouched
+  assert.ok(res.rows.some((r) => r.includes('pending (250)')));
+  // Ensure impossible date "2026-13-45" is preserved untouched
+  assert.ok(res.rows.some((r) => r.includes('2026-13-45')));
+  assert.equal(res.changeLog.droppedRows.filter((d) => d.type === 'empty').length, 1);
+  assert.equal(res.changeLog.droppedRows.filter((d) => d.type === 'duplicate').length, 1);
+
+  // Verify cap on >200 changed cells
+  const bigRows = Array.from({ length: 220 }, (_, i) => `  item ${i}  , val`);
+  const bigRes = cleanDataset(['name,tag', ...bigRows].join('\n'));
+  assert.equal(bigRes.changeLog.cells.length, MAX_CHANGELOG_CELLS);
+  assert.equal(bigRes.changeLog.truncated, true);
+  assert.ok(bigRes.changeLog.totalCellChanges > MAX_CHANGELOG_CELLS);
 });

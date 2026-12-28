@@ -1,7 +1,10 @@
 /**
- * TidyData core parsing, cleaning, transformation, and export engine.
+ * TidyData v2.0 core parsing, cleaning, transformation, audit-log, and export engine.
  * Pure ES module — zero DOM dependencies, compatible with browsers and Node 18+.
  */
+
+export const MAX_CHANGELOG_CELLS = 200;
+export const MAX_CHANGELOG_DROPPED = 200;
 
 export const DEFAULT_OPTIONS = Object.freeze({
   format: 'auto', // 'auto' | 'csv' | 'tsv' | 'json'
@@ -18,8 +21,11 @@ export const DEFAULT_OPTIONS = Object.freeze({
   columnCaseTarget: '', // '' = all columns, else exact normalized header name
   cleanNumbers: false, // safely strip currency symbols / thousands separators / (negatives)
   cleanNumbersTarget: '', // '' = all columns, else exact normalized header name
-  normalizeDates: false, // safely normalize common date formats to ISO YYYY-MM-DD
+  normalizeAccountingNumbers: false, // v2 alias/explicit accounting negatives + currency cleaning
+  normalizeDates: false, // false | 'off' | true ('iso-mdy') | 'iso-mdy' | 'iso-dmy'
   normalizeDatesTarget: '', // '' = all columns, else exact normalized header name
+  includeBom: true, // v2: UTF-8 BOM on CSV export for Excel Vietnamese/accented/CJK support
+  excelSafeIds: false, // v2: emit ="0901234567" for leading-zero IDs & 15+ digit integers in CSV
 });
 
 const MONTH_MAP = {
@@ -48,6 +54,8 @@ const MONTH_MAP = {
   dec: 12,
   december: 12,
 };
+
+const CURRENCY_TOKEN = '(?:[$€£¥₹₫]|USD|EUR|GBP|CAD|AUD|JPY|VND|CHF|KRW)';
 
 /**
  * Strips UTF-8 BOM, normalizes line endings, replaces non-breaking spaces,
@@ -94,9 +102,6 @@ export function normalizeText(text, { standardizeLineEndings = true } = {}) {
   return { text: out, changed };
 }
 
-/**
- * Strips smart quotes/NBSP inside an individual cell (for JSON strings as well).
- */
 function normalizeCellText(value) {
   let out = value;
   out = out.replace(/\r\n?/g, '\n');
@@ -117,13 +122,7 @@ export function detectFormat(rawText) {
 
   const first = cleaned[0];
   if (first === '{' || first === '[') {
-    try {
-      JSON.parse(cleaned);
-      return 'json';
-    } catch {
-      // Looks like JSON even if malformed so we show a clear JSON error instead of parsing as CSV
-      return 'json';
-    }
+    return 'json';
   }
 
   const lines = cleaned.split(/\r\n?|\n/).filter((l) => l.trim().length > 0).slice(0, 5);
@@ -148,7 +147,6 @@ export function detectDelimiter(text) {
     const total = counts.reduce((a, b) => a + b, 0);
     if (total === 0) continue;
 
-    // Reward consistent positive counts across lines
     const nonZero = counts.filter((c) => c > 0).length;
     const min = Math.min(...counts);
     const max = Math.max(...counts);
@@ -183,11 +181,8 @@ function countUnquotedDelimiter(line, delim) {
 }
 
 /**
- * RFC 4180 CSV/TSV parser supporting:
- * - UTF-8 BOM
- * - Quoted fields containing delimiters and embedded newlines
- * - Escaped quotes ("")
- * - CRLF, CR, and LF line endings
+ * RFC 4180 CSV/TSV parser supporting BOM, quoted commas/newlines,
+ * escaped quotes (""), CRLF/CR/LF, and whitespace around quoted fields.
  */
 export function parseCSV(rawText, delimiter = ',') {
   if (typeof rawText !== 'string') return [];
@@ -216,7 +211,6 @@ export function parseCSV(rawText, delimiter = ',') {
           i += 1;
         } else {
           inQuotes = false;
-          // Allow harmless trailing horizontal whitespace between closing quote and delimiter/newline
           let lookahead = i + 1;
           while (
             lookahead < text.length &&
@@ -238,7 +232,12 @@ export function parseCSV(rawText, delimiter = ',') {
       continue;
     }
 
-    if (ch === '"' && (field.length === 0 || (delimiter !== '\t' && /^[ \t]+$/.test(field)) || (delimiter === '\t' && /^ +$/.test(field)))) {
+    if (
+      ch === '"' &&
+      (field.length === 0 ||
+        (delimiter !== '\t' && /^[ \t]+$/.test(field)) ||
+        (delimiter === '\t' && /^ +$/.test(field)))
+    ) {
       field = '';
       inQuotes = true;
       fieldStartedQuoted = true;
@@ -253,12 +252,10 @@ export function parseCSV(rawText, delimiter = ',') {
       field = '';
       fieldStartedQuoted = false;
     } else {
-      // Preserve literal quotes appearing mid-unquoted-field
       field += ch;
     }
   }
 
-  // Push trailing field/row unless we ended cleanly on a trailing newline
   if (field.length > 0 || fieldStartedQuoted || row.length > 0) {
     row.push(field);
     rows.push(row);
@@ -288,16 +285,15 @@ export function flattenObject(obj, prefix = '', separator = '.') {
     const value = obj[key];
 
     if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
-      const nested = flattenObject(value, fullKey, separator);
-      Object.assign(result, nested);
+      Object.assign(result, flattenObject(value, fullKey, separator));
     } else if (Array.isArray(value)) {
-      const hasComplexItem = value.some(
-        (item) => item !== null && typeof item === 'object'
-      );
+      const hasComplexItem = value.some((item) => item !== null && typeof item === 'object');
       if (hasComplexItem) {
         result[fullKey] = JSON.stringify(value);
       } else {
-        result[fullKey] = value.map((v) => (v === null || v === undefined ? '' : String(v))).join('; ');
+        result[fullKey] = value
+          .map((v) => (v === null || v === undefined ? '' : String(v)))
+          .join('; ');
       }
     } else {
       result[fullKey] = value;
@@ -315,7 +311,6 @@ function stringifyJsonValue(value) {
 
 /**
  * Parses JSON text into { headers, rows } (2D array of string cell values).
- * Throws a readable Error on invalid JSON.
  */
 export function parseJSON(rawText, { flatten = true } = {}) {
   let text = typeof rawText === 'string' ? rawText : '';
@@ -346,7 +341,6 @@ export function parseJSON(rawText, { flatten = true } = {}) {
     return { headers: [], rows: [] };
   }
 
-  // Handle array of arrays (e.g., spreadsheet JSON export)
   if (items.every((item) => Array.isArray(item))) {
     const maxCols = items.reduce((m, r) => Math.max(m, r.length), 0);
     const headers = items[0].map((h, idx) => {
@@ -366,7 +360,6 @@ export function parseJSON(rawText, { flatten = true } = {}) {
     return { headers, rows };
   }
 
-  // Handle array of primitives
   if (items.every((item) => item === null || typeof item !== 'object')) {
     return {
       headers: ['value'],
@@ -395,9 +388,6 @@ export function parseJSON(rawText, { flatten = true } = {}) {
   return { headers, rows };
 }
 
-/**
- * Splits a header name into word tokens while preserving meaningful dots for flattened paths.
- */
 function splitHeaderWords(header) {
   return String(header ?? '')
     .replace(/[\u00A0\u2007\u202F]/g, ' ')
@@ -468,25 +458,42 @@ function toTitleCase(value) {
 }
 
 /**
- * Safely strips currency symbols, thousands separators, and accounting parentheses
- * from values that actually represent numbers. Leaves emails, dates, and text untouched.
+ * Detects pure accounting negative values such as "(1,250.00)" or "($250)".
+ * Returns false for prose like "pending (250)" or "ref (12)".
+ */
+export function isAccountingNegative(value) {
+  const trimmed = String(value ?? '').trim();
+  if (!/^\([^()]+\)$/.test(trimmed)) return false;
+  const inner = trimmed.slice(1, -1).trim();
+  const re = new RegExp(
+    `^${CURRENCY_TOKEN}?\\s*(?:\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d+)?\\s*${CURRENCY_TOKEN}?$`,
+    'i'
+  );
+  return re.test(inner);
+}
+
+/**
+ * Safely strips currency symbols ($, €, £, ¥, ₹, ₫, ISO codes), thousands separators,
+ * and accounting parentheses from pure numeric/currency cells.
+ * Never coerces prose such as "pending (250)" or "123 Main St".
  */
 export function extractNumericString(value) {
   const trimmed = String(value ?? '').trim();
   if (!trimmed) return trimmed;
 
-  // Accounting negative notation e.g. ($1,234.56) or (120.00)
   const isParenNegative = /^\([^()]+\)$/.test(trimmed);
   const inner = isParenNegative ? trimmed.slice(1, -1).trim() : trimmed;
 
-  // Allow optional sign, common currency symbols/codes, digits, commas, and decimal point
-  const match = inner.match(
-    /^([+-])?\s*(?:[$€£¥₹]|USD|EUR|GBP|CAD|AUD|JPY)?\s*([+-])?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*(?:[$€£¥₹]|USD|EUR|GBP|CAD|AUD|JPY)?$/i
+  const re = new RegExp(
+    `^([+-])?\\s*${CURRENCY_TOKEN}?\\s*([+-])?\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d+)?\\s*${CURRENCY_TOKEN}?$`,
+    'i'
   );
+  const match = inner.match(re);
   if (!match) return value;
 
-  // Avoid double signs
   if (match[1] && match[2]) return value;
+  if (isParenNegative && (match[1] || match[2])) return value;
+
   const sign = isParenNegative ? '-' : match[1] || match[2] || '';
   const intPart = match[3].replace(/,/g, '');
   const decPart = match[4] || '';
@@ -495,15 +502,38 @@ export function extractNumericString(value) {
 }
 
 /**
- * Safely normalizes common date formats to ISO YYYY-MM-DD.
- * Supports:
- * - YYYY-MM-DD, YYYY/MM/DD
- * - MM/DD/YYYY (US order default)
- * - Dec 7, 2025 / December 7 2025
- * - 08-Dec-2025 / 8 Dec 2025
- * Leaves unrecognized values untouched.
+ * Detects values that Excel silently mangles when opened as plain CSV:
+ * - Leading-zero digit strings of length >= 2 (e.g. "0901234567", "00501", "0123")
+ * - Long digit-only IDs of 15+ digits (e.g. "12345678901234567" -> scientific notation)
  */
-export function normalizeDateString(value) {
+export function isExcelSafeId(value) {
+  const str = String(value ?? '').trim();
+  if (!str) return false;
+  if (/^0\d+$/.test(str)) return true; // leading zeros (not single "0")
+  if (/^\d{15,}$/.test(str)) return true; // 15+ digit integers lose precision in Excel
+  return false;
+}
+
+/**
+ * Resolves normalizeDates option into 'off' | 'iso-mdy' | 'iso-dmy'.
+ */
+export function resolveDateMode(option) {
+  if (option === true || option === 'iso-mdy') return 'iso-mdy';
+  if (option === 'iso-dmy') return 'iso-dmy';
+  return 'off';
+}
+
+/**
+ * Safely normalizes common date formats to ISO YYYY-MM-DD.
+ * Mode:
+ * - 'iso-mdy' (default): slash/dash numeric dates interpreted as MM/DD/YYYY
+ * - 'iso-dmy': slash/dash numeric dates interpreted as DD/MM/YYYY
+ * Leaves invalid/impossible dates and prose untouched.
+ */
+export function normalizeDateString(value, mode = 'iso-mdy') {
+  const resolved = resolveDateMode(mode);
+  if (resolved === 'off') return value;
+
   const trimmed = String(value ?? '').trim();
   if (!trimmed) return trimmed;
 
@@ -518,21 +548,24 @@ export function normalizeDateString(value) {
     );
   };
 
-  // YYYY-MM-DD or YYYY/MM/DD
+  // Unambiguous YYYY-MM-DD or YYYY/MM/DD
   let m = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
   if (m) {
     const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
     return isValidDate(y, mo, d) ? `${y}-${pad(mo)}-${pad(d)}` : value;
   }
 
-  // MM/DD/YYYY or MM-DD-YYYY
+  // Numeric slash/dash dates: DD/MM/YYYY or MM/DD/YYYY depending on mode
   m = trimmed.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
   if (m) {
-    const [mo, d, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    const y = Number(m[3]);
+    const [mo, d] = resolved === 'iso-dmy' ? [b, a] : [a, b];
     return isValidDate(y, mo, d) ? `${y}-${pad(mo)}-${pad(d)}` : value;
   }
 
-  // Mon DD, YYYY
+  // Unambiguous Month DD, YYYY
   m = trimmed.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/);
   if (m) {
     const mo = MONTH_MAP[m[1].toLowerCase()];
@@ -541,7 +574,7 @@ export function normalizeDateString(value) {
     if (mo && isValidDate(y, mo, d)) return `${y}-${pad(mo)}-${pad(d)}`;
   }
 
-  // DD-Mon-YYYY or DD Mon YYYY
+  // Unambiguous DD-Mon-YYYY or DD Mon YYYY
   m = trimmed.match(/^(\d{1,2})[-\s]+([A-Za-z]+)[-\s,]+(\d{4})$/);
   if (m) {
     const d = Number(m[1]);
@@ -555,12 +588,34 @@ export function normalizeDateString(value) {
 
 /**
  * Cleans a raw CSV/TSV/JSON string using the provided options.
- * Returns structured dataset + accurate live statistics.
+ * Returns structured dataset, live stats, and structured cell-level changeLog.
  */
 export function cleanDataset(rawInput, userOptions = {}) {
   const options = { ...DEFAULT_OPTIONS, ...userOptions };
   const inputText = typeof rawInput === 'string' ? rawInput : '';
   const warnings = [];
+  const changeCells = [];
+  const droppedRows = [];
+  let totalCellChanges = 0;
+
+  const recordCellChange = (row, col, before, after, reasons) => {
+    totalCellChanges += 1;
+    if (changeCells.length < MAX_CHANGELOG_CELLS) {
+      changeCells.push({
+        row,
+        col,
+        before,
+        after,
+        reason: reasons.length ? reasons.join(', ') : 'cleaned',
+      });
+    }
+  };
+
+  const recordDroppedRow = (row, type, reason, preview) => {
+    if (droppedRows.length < MAX_CHANGELOG_DROPPED) {
+      droppedRows.push({ row, type, reason, preview });
+    }
+  };
 
   if (!inputText.trim()) {
     return {
@@ -579,6 +634,12 @@ export function cleanDataset(rawInput, userOptions = {}) {
         columnsCount: 0,
         inputBytes: 0,
       },
+      changeLog: {
+        totalCellChanges: 0,
+        truncated: false,
+        cells: [],
+        droppedRows: [],
+      },
     };
   }
 
@@ -595,16 +656,12 @@ export function cleanDataset(rawInput, userOptions = {}) {
   let rawHeaders = [];
   let dataRows = [];
   let usedDelimiter = ',';
-  let cellsCleaned = 0;
 
-  // Strip BOM and normalize line endings before parsing so CSV/TSV/JSON framing stays intact.
-  // Smart quotes, NBSP, and zero-width characters are normalized per-cell AFTER parsing
-  // so structural quotes in CSV or JSON are never broken.
   if (detectedFormat === 'json') {
     let jsonText = inputText;
     if (jsonText.charCodeAt(0) === 0xfeff) {
       jsonText = jsonText.slice(1);
-      cellsCleaned += 1;
+      recordCellChange(0, '(file)', '\\uFEFF BOM', '(stripped)', ['strip BOM']);
     }
     if (options.standardizeLineEndings) {
       jsonText = jsonText.replace(/\r\n?/g, '\n');
@@ -616,7 +673,7 @@ export function cleanDataset(rawInput, userOptions = {}) {
     let csvText = inputText;
     if (csvText.charCodeAt(0) === 0xfeff) {
       csvText = csvText.slice(1);
-      cellsCleaned += 1;
+      recordCellChange(0, '(file)', '\\uFEFF BOM', '(stripped)', ['strip BOM']);
     }
     if (options.standardizeLineEndings) {
       csvText = csvText.replace(/\r\n?/g, '\n');
@@ -642,7 +699,6 @@ export function cleanDataset(rawInput, userOptions = {}) {
     }
   }
 
-  // Ensure consistent column count across headers and all rows
   const maxCols = Math.max(
     rawHeaders.length,
     dataRows.reduce((m, r) => Math.max(m, r.length), 0)
@@ -654,18 +710,24 @@ export function cleanDataset(rawInput, userOptions = {}) {
   // Normalize headers
   const normalizedHeaders = paddedRawHeaders.map((h) => {
     const next = normalizeHeader(h, options.headerStyle);
-    if (next !== h) cellsCleaned += 1;
+    if (next !== h) {
+      recordCellChange(0, h.trim() || '(header)', h, next, ['header normalize']);
+    }
     return next;
   });
   const headers = deduplicateHeaders(normalizedHeaders);
 
   const rowsBefore = dataRows.length;
+  const doNumbers = Boolean(options.cleanNumbers || options.normalizeAccountingNumbers);
+  const dateMode = resolveDateMode(options.normalizeDates);
+
   let emptyRowsRemoved = 0;
   let duplicatesRemoved = 0;
 
-  // Normalize row lengths & clean cells
-  const cleanedRows = [];
-  for (const rawRow of dataRows) {
+  const cleanedEntries = [];
+  for (let rowIdx = 0; rowIdx < dataRows.length; rowIdx += 1) {
+    const rawRow = dataRows[rowIdx];
+    const sourceRowNum = rowIdx + 1;
     const row = Array.from({ length: maxCols }, (_, i) =>
       rawRow[i] !== undefined && rawRow[i] !== null ? String(rawRow[i]) : ''
     );
@@ -673,32 +735,48 @@ export function cleanDataset(rawInput, userOptions = {}) {
     const processedRow = row.map((original, colIdx) => {
       let val = original;
       const colName = headers[colIdx];
+      const reasons = [];
 
       if (options.standardizeLineEndings) {
-        val = normalizeCellText(val);
+        const next = normalizeCellText(val);
+        if (next !== val) {
+          reasons.push('encoding / quotes');
+          val = next;
+        }
       }
 
       if (options.trimWhitespace) {
-        // Trim edges and collapse runs of spaces/tabs per line (preserve intentional embedded newlines)
-        val = val
+        const next = val
           .split('\n')
           .map((line) => line.replace(/[ \t]+/g, ' ').trim())
           .join('\n')
           .trim();
+        if (next !== val) {
+          reasons.push('whitespace');
+          val = next;
+        }
       }
 
       if (
-        options.cleanNumbers &&
+        doNumbers &&
         (!options.cleanNumbersTarget || options.cleanNumbersTarget === colName)
       ) {
-        val = extractNumericString(val);
+        const next = extractNumericString(val);
+        if (next !== val) {
+          reasons.push(isAccountingNegative(val) ? 'accounting neg' : 'currency / number');
+          val = next;
+        }
       }
 
       if (
-        options.normalizeDates &&
+        dateMode !== 'off' &&
         (!options.normalizeDatesTarget || options.normalizeDatesTarget === colName)
       ) {
-        val = normalizeDateString(val);
+        const next = normalizeDateString(val, dateMode);
+        if (next !== val) {
+          reasons.push('ISO date');
+          val = next;
+        }
       }
 
       if (
@@ -706,13 +784,18 @@ export function cleanDataset(rawInput, userOptions = {}) {
         options.columnCase !== 'keep' &&
         (!options.columnCaseTarget || options.columnCaseTarget === colName)
       ) {
-        if (options.columnCase === 'lower') val = val.toLowerCase();
-        else if (options.columnCase === 'upper') val = val.toUpperCase();
-        else if (options.columnCase === 'title') val = toTitleCase(val);
+        let next = val;
+        if (options.columnCase === 'lower') next = val.toLowerCase();
+        else if (options.columnCase === 'upper') next = val.toUpperCase();
+        else if (options.columnCase === 'title') next = toTitleCase(val);
+        if (next !== val) {
+          reasons.push(`case: ${options.columnCase}`);
+          val = next;
+        }
       }
 
       if (val !== original) {
-        cellsCleaned += 1;
+        recordCellChange(sourceRowNum, colName, original, val, reasons);
       }
       return val;
     });
@@ -720,31 +803,45 @@ export function cleanDataset(rawInput, userOptions = {}) {
     const isEmpty = processedRow.every((cell) => cell.trim() === '');
     if (options.removeEmptyRows && isEmpty) {
       emptyRowsRemoved += 1;
+      recordDroppedRow(sourceRowNum, 'empty', 'All cells blank', '(empty row)');
       continue;
     }
 
-    cleanedRows.push(processedRow);
+    cleanedEntries.push({ sourceRowNum, row: processedRow });
   }
 
-  // Deduplicate rows (all columns or selected key column)
-  let finalRows = cleanedRows;
-  if (options.deduplicate && cleanedRows.length > 0) {
+  let finalRows = cleanedEntries.map((e) => e.row);
+  if (options.deduplicate && cleanedEntries.length > 0) {
     const keyIndex = options.dedupeKey ? headers.indexOf(options.dedupeKey) : -1;
     if (options.dedupeKey && keyIndex === -1) {
       warnings.push(
         `Deduplication key column "${options.dedupeKey}" was not found; skipped dedupe by key.`
       );
     } else {
-      const seen = new Set();
+      const seen = new Map();
       finalRows = [];
-      for (const row of cleanedRows) {
+      for (const entry of cleanedEntries) {
         const signature =
-          keyIndex >= 0 ? row[keyIndex] : JSON.stringify(row);
+          keyIndex >= 0 ? entry.row[keyIndex] : JSON.stringify(entry.row);
         if (seen.has(signature)) {
           duplicatesRemoved += 1;
+          const firstRowNum = seen.get(signature);
+          const preview = entry.row
+            .filter((c) => c !== '')
+            .slice(0, 3)
+            .join(' · ')
+            .slice(0, 72);
+          recordDroppedRow(
+            entry.sourceRowNum,
+            'duplicate',
+            keyIndex >= 0
+              ? `Duplicate ${options.dedupeKey} (matches row ${firstRowNum})`
+              : `Exact duplicate of row ${firstRowNum}`,
+            preview
+          );
         } else {
-          seen.add(signature);
-          finalRows.push(row);
+          seen.set(signature, entry.sourceRowNum);
+          finalRows.push(entry.row);
         }
       }
     }
@@ -762,18 +859,24 @@ export function cleanDataset(rawInput, userOptions = {}) {
       rowsAfter: finalRows.length,
       duplicatesRemoved,
       emptyRowsRemoved,
-      cellsCleaned,
+      cellsCleaned: totalCellChanges,
       columnsCount: headers.length,
       inputBytes,
+    },
+    changeLog: {
+      totalCellChanges,
+      truncated: totalCellChanges > MAX_CHANGELOG_CELLS,
+      cells: changeCells,
+      droppedRows,
     },
   };
 }
 
-/**
- * Escapes a single cell for RFC 4180 CSV/TSV output.
- */
-function escapeDelimitedField(value, delimiter) {
+function escapeDelimitedField(value, delimiter, excelSafeIds = false) {
   const str = value === null || value === undefined ? '' : String(value);
+  if (excelSafeIds && delimiter === ',' && isExcelSafeId(str)) {
+    return `="${str}"`;
+  }
   const needsQuote =
     str.includes(delimiter) ||
     str.includes('"') ||
@@ -785,23 +888,35 @@ function escapeDelimitedField(value, delimiter) {
 
 /**
  * Exports cleaned data as RFC 4180 CSV.
+ * Optional v2 flags:
+ * - includeBom: prepend UTF-8 BOM (\uFEFF) so Excel preserves Vietnamese/accented/CJK text
+ * - excelSafeIds: emit ="0901234567" for leading-zero IDs & 15+ digit integers
  */
-export function toCSV(headers, rows, { delimiter = ',' } = {}) {
+export function toCSV(
+  headers,
+  rows,
+  { delimiter = ',', includeBom = false, excelSafeIds = false } = {}
+) {
   if (!headers.length && !rows.length) return '';
-  const lines = [headers.map((h) => escapeDelimitedField(h, delimiter)).join(delimiter)];
+  const lines = [
+    headers.map((h) => escapeDelimitedField(h, delimiter, false)).join(delimiter),
+  ];
   for (const row of rows) {
     lines.push(
-      headers.map((_, i) => escapeDelimitedField(row[i] ?? '', delimiter)).join(delimiter)
+      headers
+        .map((_, i) => escapeDelimitedField(row[i] ?? '', delimiter, excelSafeIds))
+        .join(delimiter)
     );
   }
-  return lines.join('\n');
+  const body = lines.join('\n');
+  return includeBom ? `\uFEFF${body}` : body;
 }
 
 /**
  * Exports cleaned data as TSV (tab-separated values).
  */
 export function toTSV(headers, rows) {
-  return toCSV(headers, rows, { delimiter: '\t' });
+  return toCSV(headers, rows, { delimiter: '\t', includeBom: false, excelSafeIds: false });
 }
 
 /**
@@ -818,9 +933,6 @@ export function toJSON(headers, rows, { pretty = true } = {}) {
   return JSON.stringify(objects, null, pretty ? 2 : 0);
 }
 
-/**
- * Escapes a value for a GitHub-Flavored Markdown table cell.
- */
 function escapeMarkdownCell(value) {
   return String(value ?? '')
     .replace(/\r\n?/g, '\n')
@@ -829,15 +941,14 @@ function escapeMarkdownCell(value) {
 }
 
 /**
- * Exports cleaned data as a Markdown table.
+ * Exports cleaned data as a GitHub-Flavored Markdown table.
  */
 export function toMarkdownTable(headers, rows) {
   if (!headers.length) return '';
   const headerLine = `| ${headers.map(escapeMarkdownCell).join(' | ')} |`;
   const dividerLine = `| ${headers.map(() => '---').join(' | ')} |`;
   const bodyLines = rows.map(
-    (row) =>
-      `| ${headers.map((_, i) => escapeMarkdownCell(row[i] ?? '')).join(' | ')} |`
+    (row) => `| ${headers.map((_, i) => escapeMarkdownCell(row[i] ?? '')).join(' | ')} |`
   );
   return [headerLine, dividerLine, ...bodyLines].join('\n');
 }
@@ -857,13 +968,11 @@ export function sanitizeSQLIdentifier(name, fallback = 'cleaned_data') {
 
 /**
  * Escapes a value as a SQL literal.
- * Empty/null/undefined values become NULL; strings double single quotes (' -> '').
  */
 export function escapeSQLValue(value) {
   if (value === null || value === undefined) return 'NULL';
   const str = String(value);
   if (str === '') return 'NULL';
-  // Strip null bytes which can break SQL parsers
   const safe = str.replace(/\0/g, '').replace(/'/g, "''");
   return `'${safe}'`;
 }
@@ -911,6 +1020,9 @@ export function formatOutput(dataset, outputFormat = 'csv', options = {}) {
       });
     case 'csv':
     default:
-      return toCSV(headers, rows);
+      return toCSV(headers, rows, {
+        includeBom: Boolean(options.includeBom),
+        excelSafeIds: Boolean(options.excelSafeIds),
+      });
   }
 }

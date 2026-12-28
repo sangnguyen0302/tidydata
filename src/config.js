@@ -11,7 +11,7 @@
 export const CONFIG = Object.freeze({
   APP_NAME: 'TidyData',
   TAGLINE: 'Privacy-First CSV & JSON Cleaner & Formatter',
-  VERSION: '1.0.0',
+  VERSION: '2.0.0',
   SITE_URL: 'https://tidydata.sangne.com/',
   SUPPORT_EMAIL: 'support@sangne.com',
   PRO_PRICE_LABEL: '$15',

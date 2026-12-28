@@ -1,0 +1,10 @@
+{
+  "name": "tidydata-csv-json-cleaner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Privacy-first 100% client-side CSV & JSON cleaner and formatter",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/cleaner.test.mjs"
+  }
+}

@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TidyData — Privacy-First CSV &amp; JSON Cleaner &amp; Formatter</title>
+    <meta
+      name="description"
+      content="Clean, deduplicate, normalize, flatten, and convert CSV &amp; JSON 100% locally in your browser. Zero uploads, zero tracking, offline-ready."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 11h16M8 16h12M8 21h8' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='21' r='2.5' fill='%2334d399'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a href="#top" class="brand" aria-label="TidyData home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+              <path d="M4 7h16M4 12h11M4 17h7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+              <circle cx="18.5" cy="17" r="2.2" fill="#34d399" />
+            </svg>
+          </span>
+          <span class="brand-name" id="brand-name">TidyData</span>
+          <span class="brand-pill">Local-only</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#tool">Tool</a>
+          <a href="#features">Features</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#privacy">Privacy</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            id="theme-toggle"
+            aria-label="Toggle color theme"
+            title="Toggle light/dark theme"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+          <a href="#tool" class="btn btn-primary btn-sm">Open Cleaner</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container hero-inner">
+          <div class="trust-badge">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            100% local in your browser — your data never leaves your device
+          </div>
+          <h1 class="hero-title">
+            Clean messy CSV &amp; JSON<br class="hero-br" />
+            in seconds, offline-first.
+          </h1>
+          <p class="hero-subtitle">
+            Paste or drop spreadsheets, exports, or nested JSON. Trim whitespace, strip BOM &amp; smart quotes,
+            remove duplicates, normalize headers, and export clean CSV, JSON, TSV, Markdown, or SQL
+            <code>INSERT</code> statements — with zero server uploads.
+          </p>
+          <div class="hero-ctas">
+            <a href="#tool" class="btn btn-primary">Start Cleaning Free</a>
+            <a href="#pricing" class="btn btn-secondary">
+              Pro <span id="hero-price">$19</span> one-time
+            </a>
+          </div>
+          <ul class="trust-strip" aria-label="Privacy guarantees">
+            <li>
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>
+              Zero uploads &amp; no backend
+            </li>
+            <li>
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>
+              No account or cookies
+            </li>
+            <li>
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>
+              Works directly offline
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Live Tool Workspace -->
+      <section id="tool" class="tool-section" aria-label="CSV and JSON Cleaner workspace">
+        <div class="container">
+          <!-- Input & Controls Grid -->
+          <div class="workspace-grid">
+            <!-- Input Card -->
+            <div class="panel">
+              <div class="panel-header">
+                <div class="panel-title-group">
+                  <h2 class="panel-title">1. Input Data</h2>
+                  <span class="format-badge" id="detected-badge">Ready</span>
+                </div>
+                <div class="panel-header-actions">
+                  <button type="button" class="btn btn-ghost btn-xs pro-trigger" data-pro-feature="Batch multi-file cleaning &amp; zip export">
+                    Batch files <span class="pro-chip">PRO</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-xs" id="clear-input-btn">Clear</button>
+                </div>
+              </div>
+
+              <div class="sample-bar">
+                <span class="sample-label">Try a sample:</span>
+                <button type="button" class="btn btn-soft btn-xs" id="sample-csv-btn">
+                  Messy CSV
+                </button>
+                <button type="button" class="btn btn-soft btn-xs" id="sample-json-btn">
+                  Nested JSON
+                </button>
+                <label class="btn btn-secondary btn-xs file-picker-label">
+                  Choose file
+                  <input type="file" id="file-input" accept=".csv,.tsv,.json,.txt,text/csv,text/tab-separated-values,application/json,text/plain" hidden />
+                </label>
+              </div>
+
+              <div class="dropzone" id="dropzone">
+                <textarea
+                  id="data-input"
+                  class="code-textarea"
+                  spellcheck="false"
+                  placeholder="Paste CSV, TSV, or JSON here — or drag &amp; drop a .csv, .tsv, .json, or .txt file..."
+                  aria-label="Paste CSV, TSV, or JSON input"
+                ></textarea>
+                <div class="dropzone-overlay" aria-hidden="true">
+                  <div class="dropzone-overlay-inner">
+                    Drop your file to clean locally
+                  </div>
+                </div>
+              </div>
+
+              <div class="input-footer">
+                <span id="input-meta" class="muted">0 bytes · Processed purely in memory</span>
+                <span class="muted">Supports UTF-8 BOM, quoted newlines, nested JSON</span>
+              </div>
+
+              <div id="error-banner" class="alert alert-error" role="alert" hidden></div>
+              <div id="warning-banner" class="alert alert-warning" role="status" hidden></div>
+            </div>
+
+            <!-- Controls Card -->
+            <div class="panel controls-panel">
+              <div class="panel-header">
+                <div class="panel-title-group">
+                  <h2 class="panel-title">2. Cleaning &amp; Transforms</h2>
+                </div>
+                <div class="panel-header-actions">
+                  <button type="button" class="btn btn-ghost btn-xs pro-trigger" data-pro-feature="Saved cleaning presets">
+                    Presets <span class="pro-chip">PRO</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-xs" id="reset-options-btn">Reset</button>
+                </div>
+              </div>
+
+              <div class="controls-body">
+                <div class="control-group">
+                  <div class="control-group-title">Row &amp; Text Cleanup</div>
+                  <label class="toggle-row">
+                    <input type="checkbox" id="opt-trim" checked />
+                    <span>Trim whitespace &amp; collapse extra spaces</span>
+                  </label>
+                  <label class="toggle-row">
+                    <input type="checkbox" id="opt-remove-empty" checked />
+                    <span>Remove empty rows</span>
+                  </label>
+                  <label class="toggle-row">
+                    <input type="checkbox" id="opt-standardize" checked />
+                    <span>Strip BOM, fix line endings, smart quotes &amp; NBSP</span>
+                  </label>
+                  <label class="toggle-row">
+                    <input type="checkbox" id="opt-flatten-json" checked />
+                    <span>Flatten nested JSON into dot-notation columns</span>
+                  </label>
+                  <label class="toggle-row">
+                    <input type="checkbox" id="opt-has-header" checked />
+                    <span>First row is header (CSV / TSV)</span>
+                  </label>
+                </div>
+
+                <div class="control-group">
+                  <div class="control-group-title">Deduplication</div>
+                  <label class="toggle-row">
+                    <input type="checkbox" id="opt-dedupe" checked />
+                    <span>Remove duplicate rows</span>
+                  </label>
+                  <div class="field-row">
+                    <label for="opt-dedupe-key">Key column</label>
+                    <select id="opt-dedupe-key" class="select">
+                      <option value="">All columns (exact row match)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="control-group">
+                  <div class="control-group-title">Headers &amp; Parsing</div>
+                  <div class="field-grid-2">
+                    <div class="field-row">
+                      <label for="opt-header-style">Header style</label>
+                      <select id="opt-header-style" class="select">
+                        <option value="keep">Keep original</option>
+                        <option value="snake_case">snake_case</option>
+                        <option value="camelCase">camelCase</option>
+                        <option value="Title Case">Title Case</option>
+                      </select>
+                    </div>
+                    <div class="field-row">
+                      <label for="opt-format">Input format</label>
+                      <select id="opt-format" class="select">
+                        <option value="auto">Auto-detect</option>
+                        <option value="csv">CSV</option>
+                        <option value="tsv">TSV</option>
+                        <option value="json">JSON</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <label for="opt-delimiter">CSV delimiter</label>
+                    <select id="opt-delimiter" class="select">
+                      <option value="auto">Auto (, / tab / ;)</option>
+                      <option value=",">Comma (,)</option>
+                      <option value="&#9;">Tab (\t)</option>
+                      <option value=";">Semicolon (;)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="control-group">
+                  <div class="control-group-title">Column Value Helpers</div>
+                  <div class="field-grid-2">
+                    <div class="field-row">
+                      <label for="opt-column-case">Text casing</label>
+                      <select id="opt-column-case" class="select">
+                        <option value="keep">Keep original</option>
+                        <option value="lower">lowercase</option>
+                        <option value="upper">UPPERCASE</option>
+                        <option value="title">Title Case</option>
+                      </select>
+                    </div>
+                    <div class="field-row">
+                      <label for="opt-column-case-target">Apply to</label>
+                      <select id="opt-column-case-target" class="select">
+                        <option value="">All columns</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <label class="toggle-row">
+                    <input type="checkbox" id="opt-clean-numbers" />
+                    <span>Extract numbers (strip <code>$€£¥</code>, commas, <code>(neg)</code>)</span>
+                  </label>
+                  <div class="field-row" id="clean-numbers-scope-row" hidden>
+                    <label for="opt-clean-numbers-target">Numbers column</label>
+                    <select id="opt-clean-numbers-target" class="select">
+                      <option value="">All numeric-looking columns</option>
+                    </select>
+                  </div>
+
+                  <label class="toggle-row">
+                    <input type="checkbox" id="opt-normalize-dates" />
+                    <span>Normalize dates to ISO (<code>YYYY-MM-DD</code>, US MM/DD)</span>
+                  </label>
+                  <div class="field-row" id="normalize-dates-scope-row" hidden>
+                    <label for="opt-normalize-dates-target">Dates column</label>
+                    <select id="opt-normalize-dates-target" class="select">
+                      <option value="">All date-looking columns</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Stats Strip -->
+          <div class="stats-strip" aria-live="polite" aria-label="Cleaning statistics">
+            <div class="stat-card">
+              <div class="stat-label">Rows (Before → After)</div>
+              <div class="stat-value" id="stat-rows">0 → 0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Duplicates Removed</div>
+              <div class="stat-value stat-accent" id="stat-dupes">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Empty Rows Removed</div>
+              <div class="stat-value" id="stat-empty">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Cells Cleaned</div>
+              <div class="stat-value stat-good" id="stat-cells">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Columns</div>
+              <div class="stat-value" id="stat-cols">0</div>
+            </div>
+          </div>
+
+          <!-- Output & Export Card -->
+          <div class="panel output-panel">
+            <div class="panel-header output-header">
+              <div class="panel-title-group">
+                <h2 class="panel-title">3. Preview &amp; Export</h2>
+                <div class="segmented" role="tablist" aria-label="Output view mode">
+                  <button type="button" role="tab" class="seg-btn is-active" data-view="table" aria-selected="true">
+                    Table preview
+                  </button>
+                  <button type="button" role="tab" class="seg-btn" data-view="raw" aria-selected="false">
+                    Raw output
+                  </button>
+                </div>
+              </div>
+
+              <div class="export-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="copy-output-btn" disabled>
+                  Copy
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="download-output-btn" disabled>
+                  Download CSV
+                </button>
+              </div>
+            </div>
+
+            <div class="output-toolbar">
+              <div class="format-tabs" role="group" aria-label="Export format">
+                <button type="button" class="format-tab is-active" data-format="csv">CSV</button>
+                <button type="button" class="format-tab" data-format="json">JSON</button>
+                <button type="button" class="format-tab" data-format="tsv">TSV</button>
+                <button type="button" class="format-tab" data-format="markdown">Markdown</button>
+                <button type="button" class="format-tab" data-format="sql">SQL INSERT</button>
+              </div>
+
+              <div class="output-suboptions">
+                <div class="inline-opt" id="search-opt">
+                  <input
+                    type="search"
+                    id="preview-search"
+                    class="input input-sm"
+                    placeholder="Filter preview rows..."
+                    aria-label="Filter preview rows"
+                  />
+                </div>
+                <label class="inline-check" id="json-pretty-opt" hidden>
+                  <input type="checkbox" id="opt-json-pretty" checked />
+                  <span>Pretty-print</span>
+                </label>
+                <label class="inline-opt" id="sql-table-opt" hidden>
+                  <span class="muted">Table:</span>
+                  <input
+                    type="text"
+                    id="opt-sql-table"
+                    class="input input-sm"
+                    value="cleaned_data"
+                    aria-label="SQL table name"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <!-- Table View -->
+            <div id="table-view" class="table-wrap">
+              <div class="empty-state" id="table-empty-state">
+                <p><strong>Nothing to clean yet.</strong></p>
+                <p class="muted">Paste CSV or JSON above, drop a file, or click <em>Messy CSV</em> / <em>Nested JSON</em> to test instantly.</p>
+              </div>
+              <table class="data-table" id="preview-table" hidden>
+                <thead id="preview-thead"></thead>
+                <tbody id="preview-tbody"></tbody>
+              </table>
+            </div>
+
+            <!-- Raw View -->
+            <div id="raw-view" class="raw-wrap" hidden>
+              <textarea
+                id="raw-output"
+                class="code-textarea raw-textarea"
+                readonly
+                spellcheck="false"
+                aria-label="Formatted output preview"
+              ></textarea>
+            </div>
+
+            <div class="output-footer">
+              <span id="preview-meta" class="muted">Showing 0 rows</span>
+              <span id="output-size-meta" class="muted">0 chars</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section id="features" class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Built for messy real-world exports</h2>
+            <p class="muted">Everything runs directly in vanilla JavaScript inside your browser tab.</p>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <h3>RFC 4180 CSV &amp; TSV parser</h3>
+              <p>Handles quoted fields with embedded commas, multi-line cells, escaped double quotes (<code>""</code>), semicolons, and UTF-8 BOMs without shifting columns.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Nested JSON flattening</h3>
+              <p>Turn deeply nested JSON objects into clean dot-notation columns automatically, ready for spreadsheets, SQL databases, or Markdown docs.</p>
+            </article>
+            <article class="feature-card">
+              <h3>One-click hygiene &amp; dedupe</h3>
+              <p>Trim whitespace, collapse duplicate spaces, fix curly smart quotes and non-breaking spaces, strip empty rows, and dedupe by all columns or any key column.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Safe header &amp; value formatting</h3>
+              <p>Convert headers to <code>snake_case</code>, <code>camelCase</code>, or <code>Title Case</code>. Optionally normalize dates to ISO and extract clean numeric values from currency strings.</p>
+            </article>
+            <article class="feature-card">
+              <h3>5 instant export formats</h3>
+              <p>Copy or download clean CSV, pretty or minified JSON, TSV, GitHub-Flavored Markdown tables, and SQL <code>INSERT</code> statements with safe quote escaping.</p>
+            </article>
+            <article class="feature-card">
+              <h3>Strictly private by architecture</h3>
+              <p>No upload endpoint, no analytics scripts, no third-party CDNs, and no runtime dependencies. Open it offline or inspect the source directly.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing -->
+      <section id="pricing" class="section section-alt">
+        <div class="container">
+          <div class="section-head">
+            <h2>Simple one-time pricing</h2>
+            <p class="muted">No subscriptions. The core cleaner stays free right here in your browser.</p>
+          </div>
+
+          <div class="pricing-grid">
+            <div class="price-card">
+              <div class="price-tier">Free</div>
+              <div class="price-amount">$0 <span class="price-term">forever</span></div>
+              <p class="muted">Everything you need for quick, private single-file cleanup.</p>
+              <ul class="price-list">
+                <li>Paste or drop one CSV, TSV, or JSON file at a time</li>
+                <li>All cleaning rules, dedupe &amp; header normalization</li>
+                <li>Nested JSON flattening</li>
+                <li>Live preview table with search &amp; stats</li>
+                <li>Export CSV, JSON, TSV, Markdown &amp; SQL INSERT</li>
+                <li>100% local &amp; offline-ready</li>
+              </ul>
+              <a href="#tool" class="btn btn-secondary btn-block">Use Free Now</a>
+            </div>
+
+            <div class="price-card price-card-pro">
+              <div class="price-badge-top">Planned · Polar.sh Ready</div>
+              <div class="price-tier">Pro Pack</div>
+              <div class="price-amount"><span id="pro-price">$19</span> <span class="price-term" id="pro-term">one-time</span></div>
+              <p class="muted">One-time purchase for repeat data workflows — checkout link plugs in when live.</p>
+              <ul class="price-list">
+                <li>Everything in Free</li>
+                <li>Batch multi-file cleaning &amp; combined export</li>
+                <li>Saved cleaning presets across sessions</li>
+                <li>Commercial / team-use license note</li>
+                <li>Local-first guarantee (still zero uploads)</li>
+              </ul>
+              <a href="#buy-pro" id="pro-checkout-btn" class="btn btn-primary btn-block">
+                Get Pro (Checkout Placeholder)
+              </a>
+              <p class="price-footnote" id="checkout-status-note">
+                Ready for Polar.sh URL in <code>src/config.js</code> — no live charge yet.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Privacy Notice -->
+      <section id="privacy" class="section">
+        <div class="container">
+          <div class="privacy-box">
+            <h2>Privacy Notice — Zero Tracking, Local Processing</h2>
+            <p>
+              TidyData is a static HTML/CSS/JavaScript application. Every file you drop and every line you paste is parsed, cleaned,
+              and exported entirely inside your browser memory using standard Web APIs (<code>FileReader</code>, <code>Blob</code>, and Clipboard API).
+            </p>
+            <ul>
+              <li><strong>No server uploads:</strong> There is no backend API and no network call made with your data.</li>
+              <li><strong>No tracking or cookies:</strong> No analytics, no pixels, no fingerprinting, and no advertising scripts.</li>
+              <li><strong>Minimal local storage:</strong> Only your optional light/dark theme choice is stored in <code>localStorage</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <div>
+          <strong id="footer-brand">TidyData</strong>
+          <span class="muted"> · v<span id="footer-version">1.0.0</span> · 100% client-side CSV &amp; JSON cleaner</span>
+        </div>
+        <div class="footer-links">
+          <a href="#tool">Tool</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#top">Back to top ↑</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Honest Pro / Polar.sh Checkout Placeholder Modal -->
+    <dialog id="pro-modal" class="modal" aria-labelledby="pro-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="pro-modal-title">TidyData Pro Pack</h3>
+          <button type="button" class="icon-btn" id="close-pro-modal" aria-label="Close modal">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <p class="muted" id="pro-modal-feature-note">
+          You clicked a Pro feature hook. Core single-file cleaning and all 5 export formats remain free and active.
+        </p>
+
+        <div class="modal-callout" id="modal-checkout-status">
+          <strong>Checkout not connected yet</strong>
+          <p>
+            This MVP uses the placeholder link <code>#buy-pro</code>. To go live later, set
+            <code>CONFIG.POLAR_CHECKOUT_URL</code> in <code>src/config.js</code> to your approved Polar.sh checkout URL.
+            No payment is collected here.
+          </p>
+        </div>
+
+        <div class="license-placeholder">
+          <label for="license-key-input">Polar.sh License Key (placeholder)</label>
+          <div class="license-row">
+            <input
+              type="text"
+              id="license-key-input"
+              class="input"
+              placeholder="Connect Polar.sh to enable license checks"
+              disabled
+            />
+            <button type="button" class="btn btn-secondary btn-sm" disabled>Verify</button>
+          </div>
+          <span class="muted">License verification is intentionally disabled until Polar.sh is configured (no fake keys or bypasses).</span>
+        </div>
+
+        <div class="modal-actions">
+          <a href="#buy-pro" id="modal-checkout-link" class="btn btn-primary">
+            Polar.sh Checkout (Not Configured)
+          </a>
+          <button type="button" class="btn btn-secondary" id="modal-close-btn">Keep Using Free Tool</button>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

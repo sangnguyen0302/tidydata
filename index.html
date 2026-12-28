@@ -6,7 +6,7 @@
     <title>TidyData — Privacy-First CSV &amp; JSON Cleaner &amp; Formatter</title>
     <meta
       name="description"
-      content="Clean, deduplicate, normalize, flatten, and convert CSV &amp; JSON 100% locally in your browser. Zero uploads, zero tracking, offline-ready."
+      content="Clean, deduplicate, normalize, flatten, and convert CSV &amp; JSON 100% locally in your browser. Zero uploads, no cookies, offline-ready."
     />
     <meta name="color-scheme" content="dark light" />
     <link
@@ -604,7 +604,7 @@
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
               </div>
               <h3>Private by architecture</h3>
-              <p>No upload endpoint, no analytics scripts, no cookies, and zero third-party CDNs. Open the DevTools Network tab — nothing leaves your machine.</p>
+              <p>No upload endpoint, no cookies, and no third-party CDNs. Your data never leaves your browser — cookieless Cloudflare Web Analytics counts anonymous pageviews only.</p>
             </article>
           </div>
         </div>
@@ -671,7 +671,7 @@
             <div class="faq-grid">
               <details class="faq-item">
                 <summary>Do my files ever get uploaded to a server?</summary>
-                <p>No. Parsing, profiling, cleaning, pipeline steps, and exports run 100% locally in your browser memory. The only optional network request is checking a Pro license key against Polar.sh.</p>
+                <p>No. Parsing, profiling, cleaning, pipeline steps, and exports run 100% locally in your browser memory. Only cookieless Cloudflare Web Analytics counts anonymous pageviews, and checking a Pro license key calls Polar.sh.</p>
               </details>
               <details class="faq-item">
                 <summary>Why are UTF-8 BOM and Excel-safe IDs useful?</summary>
@@ -734,7 +734,7 @@
 
             <ul>
               <li><strong>No upload endpoint:</strong> Parsing, cleaning, and exporting run strictly via <code>FileReader</code>, <code>Blob</code>, and Clipboard APIs in memory.</li>
-              <li><strong>No tracking or cookies:</strong> Zero analytics, pixels, fingerprinting, or third-party CDNs.</li>
+              <li><strong>No cookies or ad tracking:</strong> Zero pixels, fingerprinting, or third-party CDNs. Files never leave your browser; cookieless Cloudflare Web Analytics counts anonymous pageviews only.</li>
               <li><strong>Minimal local storage:</strong> Only your optional theme preference, activated Pro license key, and saved Pro presets are stored in <code>localStorage</code>. Key verification sends only the key you enter to Polar.sh.</li>
             </ul>
           </div>
@@ -919,5 +919,6 @@
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <script type="module" src="./src/app.js"></script>
+    <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ab66bfe8107a461e9ffc9e8e28a1e931"}'></script><!-- End Cloudflare Web Analytics -->
   </body>
 </html>

@@ -48,6 +48,10 @@ const els = {
   checkoutStatusNote: document.getElementById('checkout-status-note'),
 
   themeToggle: document.getElementById('theme-toggle'),
+  topbarProCta: document.getElementById('topbar-pro-cta'),
+  heroCsvBtn: document.getElementById('hero-csv-btn'),
+  heroJsonBtn: document.getElementById('hero-json-btn'),
+  heroFileInput: document.getElementById('hero-file-input'),
   proStatusBtn: document.getElementById('pro-status-btn'),
   batchFilesBtn: document.getElementById('batch-files-btn'),
   batchProChip: document.getElementById('batch-pro-chip'),
@@ -163,7 +167,7 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-// Theme handling (gracefully tolerates disabled localStorage)
+// Theme handling (defaults to dark; gracefully tolerates disabled localStorage)
 function initTheme() {
   let saved = null;
   try {
@@ -171,19 +175,11 @@ function initTheme() {
   } catch {
     saved = null;
   }
-  if (saved === 'light' || saved === 'dark') {
-    document.documentElement.dataset.theme = saved;
-  } else {
-    document.documentElement.dataset.theme = 'auto';
-  }
+  document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'dark';
 }
 
 function toggleTheme() {
-  const current = document.documentElement.dataset.theme;
-  const prefersDark =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const isDark = current === 'dark' || (current === 'auto' && prefersDark);
+  const isDark = document.documentElement.dataset.theme !== 'light';
   const next = isDark ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
   try {
@@ -197,7 +193,8 @@ function initConfigUI() {
   els.brandName.textContent = CONFIG.APP_NAME;
   els.footerBrand.textContent = CONFIG.APP_NAME;
   els.footerVersion.textContent = CONFIG.VERSION;
-  els.heroPrice.textContent = CONFIG.PRO_PRICE_LABEL;
+  if (els.heroPrice) els.heroPrice.textContent = CONFIG.PRO_PRICE_LABEL;
+  if (els.topbarProCta) els.topbarProCta.textContent = `Unlock Pro — ${CONFIG.PRO_PRICE_LABEL}`;
   els.proPrice.textContent = CONFIG.PRO_PRICE_LABEL;
   els.proTerm.textContent = CONFIG.PRO_PRICE_TERM;
   els.footerSiteLink.href = CONFIG.SITE_URL;
@@ -212,7 +209,7 @@ function initConfigUI() {
     els.proCheckoutBtn.target = '_blank';
     els.proCheckoutBtn.rel = 'noopener noreferrer';
     els.proCheckoutBtn.textContent = `Get Pro — ${CONFIG.PRO_PRICE_LABEL} ${CONFIG.PRO_PRICE_TERM}`;
-    els.checkoutStatusNote.textContent = `Checkout opens on Polar.sh (${priceNote}).`;
+    els.checkoutStatusNote.textContent = `Opens on Polar.sh · ${priceNote.replace(/\s+one-time$/i, '')}`;
 
     els.modalCheckoutLink.href = CONFIG.POLAR_CHECKOUT_URL;
     els.modalCheckoutLink.target = '_blank';
@@ -251,6 +248,7 @@ function setLicenseStatus(message, isValid = false) {
 function updateProUI() {
   const active = isProActive();
   els.proStatusBtn.hidden = !active;
+  if (els.topbarProCta) els.topbarProCta.hidden = active;
   els.batchProChip.hidden = active;
   els.presetsProChip.hidden = active;
   els.licenseForm.hidden = active;
@@ -435,7 +433,11 @@ async function handleLicenseSubmit(e) {
   const rawKey = els.licenseKeyInput.value;
   els.activateLicenseBtn.disabled = true;
   els.licenseKeyInput.disabled = true;
-  els.activateLicenseBtn.textContent = 'Validating...';
+  els.activateLicenseBtn.textContent = '';
+  const spinner = document.createElement('span');
+  spinner.className = 'btn-spinner';
+  spinner.setAttribute('aria-hidden', 'true');
+  els.activateLicenseBtn.append(spinner, document.createTextNode('Checking...'));
   setLicenseStatus('', false);
 
   try {
@@ -577,12 +579,53 @@ function showWarnings(warnings) {
   }
 }
 
+const prevStats = {};
 function updateStats(stats) {
-  els.statRows.textContent = `${stats.rowsBefore.toLocaleString()} → ${stats.rowsAfter.toLocaleString()}`;
-  els.statDupes.textContent = stats.duplicatesRemoved.toLocaleString();
-  els.statEmpty.textContent = stats.emptyRowsRemoved.toLocaleString();
-  els.statCells.textContent = stats.cellsCleaned.toLocaleString();
-  els.statCols.textContent = stats.columnsCount.toLocaleString();
+  const pairs = [
+    ['card-stat-rows', els.statRows, `${stats.rowsBefore.toLocaleString()} → ${stats.rowsAfter.toLocaleString()}`],
+    ['card-stat-dupes', els.statDupes, stats.duplicatesRemoved.toLocaleString()],
+    ['card-stat-empty', els.statEmpty, stats.emptyRowsRemoved.toLocaleString()],
+    ['card-stat-cells', els.statCells, stats.cellsCleaned.toLocaleString()],
+    ['card-stat-cols', els.statCols, stats.columnsCount.toLocaleString()],
+  ];
+
+  for (const [cardId, valEl, nextText] of pairs) {
+    valEl.textContent = nextText;
+    if (prevStats[cardId] !== undefined && prevStats[cardId] !== nextText) {
+      const card = document.getElementById(cardId);
+      if (card) {
+        card.classList.remove('is-flash');
+        void card.offsetWidth;
+        card.classList.add('is-flash');
+        setTimeout(() => card.classList.remove('is-flash'), 420);
+      }
+    }
+    prevStats[cardId] = nextText;
+  }
+}
+
+function appendHighlightedText(parent, text, query) {
+  const str = String(text ?? '');
+  if (!query) {
+    parent.textContent = str;
+    return;
+  }
+  const lower = str.toLowerCase();
+  let start = 0;
+  let idx = lower.indexOf(query, start);
+  while (idx !== -1) {
+    if (idx > start) {
+      parent.appendChild(document.createTextNode(str.slice(start, idx)));
+    }
+    const mark = document.createElement('mark');
+    mark.textContent = str.slice(idx, idx + query.length);
+    parent.appendChild(mark);
+    start = idx + query.length;
+    idx = lower.indexOf(query, start);
+  }
+  if (start < str.length) {
+    parent.appendChild(document.createTextNode(str.slice(start)));
+  }
 }
 
 function renderPreviewTable(dataset) {
@@ -641,7 +684,11 @@ function renderPreviewTable(dataset) {
 
       for (let c = 0; c < headers.length; c += 1) {
         const td = document.createElement('td');
-        td.textContent = row[c] ?? '';
+        const cellVal = row[c] ?? '';
+        if (String(cellVal).length > 32) {
+          td.title = String(cellVal);
+        }
+        appendHighlightedText(td, cellVal, query);
         tr.appendChild(td);
       }
       tbodyFrag.appendChild(tr);
@@ -667,7 +714,6 @@ function updateOutputView() {
   const hasData = Boolean(state.lastDataset && state.lastDataset.headers.length > 0);
   const meta = FORMAT_META[state.outputFormat];
 
-  els.downloadBtn.textContent = `Download ${meta.label}`;
   els.copyBtn.disabled = !hasData;
   els.downloadBtn.disabled = !hasData;
 
@@ -691,6 +737,8 @@ function updateOutputView() {
   if (!hasData) {
     state.lastOutput = '';
     els.rawOutput.value = '';
+    els.downloadBtn.textContent = `Download ${meta.label}`;
+    els.downloadBtn.removeAttribute('title');
     els.outputSizeMeta.textContent = '0 chars';
     renderPreviewTable({ headers: [], rows: [] });
     return;
@@ -700,8 +748,19 @@ function updateOutputView() {
     jsonPretty: state.jsonPretty,
     sqlTableName: state.sqlTableName,
   });
+  const baseName = state.loadedFileName
+    ? state.loadedFileName.replace(/\.[^.]+$/, '')
+    : 'tidydata';
+  const fileName = `${baseName}-clean.${meta.ext}`;
+  const outBytes =
+    typeof TextEncoder !== 'undefined'
+      ? new TextEncoder().encode(state.lastOutput).length
+      : state.lastOutput.length;
+
+  els.downloadBtn.textContent = `Download ${meta.ext.toUpperCase()} (${formatBytes(outBytes)})`;
+  els.downloadBtn.title = `Save ${fileName}`;
   els.rawOutput.value = state.lastOutput;
-  els.outputSizeMeta.textContent = `${state.lastOutput.length.toLocaleString()} chars · ${meta.label}`;
+  els.outputSizeMeta.textContent = `${fileName} · ${state.lastOutput.length.toLocaleString()} chars`;
 
   renderPreviewTable(state.lastDataset);
 }
@@ -806,6 +865,7 @@ function loadFile(file) {
   reader.readAsText(file);
 }
 
+let copyFlashTimer = null;
 async function copyOutput() {
   if (!state.lastOutput) return;
   try {
@@ -822,9 +882,16 @@ async function copyOutput() {
       temp.remove();
     }
     const label = FORMAT_META[state.outputFormat].label;
+    els.copyBtn.textContent = 'Copied!';
+    els.copyBtn.classList.add('btn-copied');
+    if (copyFlashTimer) clearTimeout(copyFlashTimer);
+    copyFlashTimer = setTimeout(() => {
+      els.copyBtn.textContent = 'Copy';
+      els.copyBtn.classList.remove('btn-copied');
+    }, 1500);
     showToast(`Copied ${label} output to clipboard`);
   } catch {
-    showToast('Clipboard blocked — switch to Raw output and press Ctrl/Cmd+C');
+    showToast('Clipboard blocked — switch to Raw view and press Ctrl/Cmd+C');
   }
 }
 
@@ -874,6 +941,61 @@ function bindEvents() {
     els.dataInput.value = SAMPLE_JSON;
     processInput();
     showToast('Loaded nested JSON sample');
+  });
+
+  els.heroCsvBtn.addEventListener('click', () => {
+    state.loadedFileName = 'orders_messy.csv';
+    els.dataInput.value = SAMPLE_CSV;
+    processInput();
+    document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast('Loaded messy CSV sample');
+  });
+
+  els.heroJsonBtn.addEventListener('click', () => {
+    state.loadedFileName = 'users_nested.json';
+    els.dataInput.value = SAMPLE_JSON;
+    processInput();
+    document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast('Loaded nested JSON sample');
+  });
+
+  els.heroFileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      loadFile(file);
+      document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    els.heroFileInput.value = '';
+  });
+
+  // Keyboard shortcuts: Cmd/Ctrl+K or '/' focuses search; Cmd/Ctrl+Enter copies output
+  document.addEventListener('keydown', (e) => {
+    const target = e.target;
+    const isTyping =
+      target instanceof HTMLElement &&
+      (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
+
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      state.outputView = 'table';
+      updateOutputView();
+      els.previewSearch.focus();
+      els.previewSearch.select();
+      return;
+    }
+
+    if (e.key === '/' && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      state.outputView = 'table';
+      updateOutputView();
+      els.previewSearch.focus();
+      return;
+    }
+
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && state.lastOutput) {
+      e.preventDefault();
+      copyOutput();
+    }
   });
 
   els.clearInputBtn.addEventListener('click', () => {

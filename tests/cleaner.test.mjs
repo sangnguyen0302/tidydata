@@ -244,7 +244,7 @@ test('edge cases: empty input, invalid JSON error message, single-row CSV, auto-
   assert.ok(formatOutput(noHeader, 'markdown').includes('| alpha | beta |'));
 });
 
-test('built-in samples and placeholder Polar.sh config are clean and honest', () => {
+test('built-in samples and Polar.sh checkout config are clean and honest', () => {
   const csvRes = cleanDataset(SAMPLE_CSV, {
     headerStyle: 'snake_case',
     cleanNumbers: true,
@@ -271,7 +271,11 @@ test('built-in samples and placeholder Polar.sh config are clean and honest', ()
   assert.equal(jsonRes.stats.emptyRowsRemoved, 1);
   assert.equal(jsonRes.stats.duplicatesRemoved, 1);
 
-  assert.equal(CONFIG.POLAR_CHECKOUT_URL, '#buy-pro');
-  assert.equal(isCheckoutConfigured(), false);
-  assert.equal(isCheckoutConfigured('https://buy.polar.sh/polar_cl_example'), true);
+  assert.equal(CONFIG.PRO_PRICE_LABEL, '$15');
+  assert.equal(
+    CONFIG.POLAR_CHECKOUT_URL,
+    'https://buy.polar.sh/polar_cl_tbIF8KKZIw86kM14m7xs5BdcsrppeLPKhoEfm3AB0Nr'
+  );
+  assert.equal(isCheckoutConfigured(), true);
+  assert.equal(isCheckoutConfigured('#buy-pro'), false);
 });

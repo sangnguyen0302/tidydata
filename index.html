@@ -77,7 +77,7 @@
           <div class="hero-ctas">
             <a href="#tool" class="btn btn-primary">Start Cleaning Free</a>
             <a href="#pricing" class="btn btn-secondary">
-              Pro <span id="hero-price">$19</span> one-time
+              Pro <span id="hero-price">$15</span> one-time
             </a>
           </div>
           <ul class="trust-strip" aria-label="Privacy guarantees">
@@ -464,10 +464,10 @@
             </div>
 
             <div class="price-card price-card-pro">
-              <div class="price-badge-top">Planned · Polar.sh Ready</div>
+              <div class="price-badge-top">One-Time · Polar.sh</div>
               <div class="price-tier">Pro Pack</div>
-              <div class="price-amount"><span id="pro-price">$19</span> <span class="price-term" id="pro-term">one-time</span></div>
-              <p class="muted">One-time purchase for repeat data workflows — checkout link plugs in when live.</p>
+              <div class="price-amount"><span id="pro-price">$15</span> <span class="price-term" id="pro-term">one-time</span></div>
+              <p class="muted">One-time purchase for repeat data workflows — checkout opens directly on Polar.sh.</p>
               <ul class="price-list">
                 <li>Everything in Free</li>
                 <li>Batch multi-file cleaning &amp; combined export</li>
@@ -475,11 +475,17 @@
                 <li>Commercial / team-use license note</li>
                 <li>Local-first guarantee (still zero uploads)</li>
               </ul>
-              <a href="#buy-pro" id="pro-checkout-btn" class="btn btn-primary btn-block">
-                Get Pro (Checkout Placeholder)
+              <a
+                href="https://buy.polar.sh/polar_cl_tbIF8KKZIw86kM14m7xs5BdcsrppeLPKhoEfm3AB0Nr"
+                id="pro-checkout-btn"
+                class="btn btn-primary btn-block"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Get Pro — $15 one-time
               </a>
               <p class="price-footnote" id="checkout-status-note">
-                Ready for Polar.sh URL in <code>src/config.js</code> — no live charge yet.
+                Checkout opens on Polar.sh ($15 USD / ₫375,000 VND one-time).
               </p>
             </div>
           </div>
@@ -520,7 +526,7 @@
       </div>
     </footer>
 
-    <!-- Honest Pro / Polar.sh Checkout Placeholder Modal -->
+    <!-- Pro / Polar.sh Checkout Modal -->
     <dialog id="pro-modal" class="modal" aria-labelledby="pro-modal-title">
       <div class="modal-card">
         <div class="modal-header">
@@ -531,36 +537,40 @@
         </div>
 
         <p class="muted" id="pro-modal-feature-note">
-          You clicked a Pro feature hook. Core single-file cleaning and all 5 export formats remain free and active.
+          This feature is part of the Pro Pack. Core single-file cleaning and all 5 export formats remain free and active.
         </p>
 
         <div class="modal-callout" id="modal-checkout-status">
-          <strong>Checkout not connected yet</strong>
+          <strong>Checkout opens on Polar.sh</strong>
           <p>
-            This MVP uses the placeholder link <code>#buy-pro</code>. To go live later, set
-            <code>CONFIG.POLAR_CHECKOUT_URL</code> in <code>src/config.js</code> to your approved Polar.sh checkout URL.
-            No payment is collected here.
+            Continue to Polar.sh to complete your one-time purchase ($15 USD / ₫375,000 VND).
           </p>
         </div>
 
         <div class="license-placeholder">
-          <label for="license-key-input">Polar.sh License Key (placeholder)</label>
+          <label for="license-key-input">Polar.sh License Key</label>
           <div class="license-row">
             <input
               type="text"
               id="license-key-input"
               class="input"
-              placeholder="Connect Polar.sh to enable license checks"
+              placeholder="In-browser key check not connected yet"
               disabled
             />
             <button type="button" class="btn btn-secondary btn-sm" disabled>Verify</button>
           </div>
-          <span class="muted">License verification is intentionally disabled until Polar.sh is configured (no fake keys or bypasses).</span>
+          <span class="muted">In-browser license verification is not connected in this static version (no fake keys or bypasses).</span>
         </div>
 
         <div class="modal-actions">
-          <a href="#buy-pro" id="modal-checkout-link" class="btn btn-primary">
-            Polar.sh Checkout (Not Configured)
+          <a
+            href="https://buy.polar.sh/polar_cl_tbIF8KKZIw86kM14m7xs5BdcsrppeLPKhoEfm3AB0Nr"
+            id="modal-checkout-link"
+            class="btn btn-primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Buy Pro ($15) on Polar.sh
           </a>
           <button type="button" class="btn btn-secondary" id="modal-close-btn">Keep Using Free Tool</button>
         </div>

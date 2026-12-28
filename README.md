@@ -22,7 +22,7 @@ No backend, no build step, no third-party CDNs, and zero uploads.
   - Searchable preview table (first 50 rows with horizontal scroll) and raw output view
   - Copy to clipboard or download as **CSV**, **JSON** (pretty or minified), **TSV**, **Markdown Table**, or **SQL `INSERT`** statements (editable table name + safe quote escaping)
 - **Dark & light mode:** Follows system preference by default with a manual toggle.
-- **Honest Pro Pack hook:** Ready for Polar.sh one-time checkout ($19) via a single config constant — no fake checkout, no fake reviews, and no fake license bypasses.
+- **Polar.sh Pro Pack checkout:** Links directly to Polar.sh one-time checkout ($15 USD / ₫375,000 VND) via a single config constant — no fake checkout, no fake reviews, and no fake license bypasses.
 
 ## Project Structure
 
@@ -34,7 +34,7 @@ apps/csv-json-cleaner/
 ├── src/
 │   ├── app.js           # UI state, file/drag-drop handling, preview, clipboard, downloads
 │   ├── cleaner.js       # Pure ES module engine (zero DOM deps, Node 18+ testable)
-│   ├── config.js        # App metadata & POLAR_CHECKOUT_URL placeholder
+│   ├── config.js        # App metadata & POLAR_CHECKOUT_URL
 │   ├── samples.js       # Fictional messy CSV & nested JSON samples
 │   └── styles.css       # Responsive dark/light theme styles
 └── tests/
@@ -61,17 +61,20 @@ cd apps/csv-json-cleaner
 node --test tests/cleaner.test.mjs
 ```
 
-## Plugging in Polar.sh Checkout (Later)
+## Polar.sh Checkout Configuration
 
-1. Create a one-time product ($15–$19) in your [Polar.sh](https://polar.sh/) dashboard.
-2. Open [`src/config.js`](./src/config.js) and replace the placeholder URL:
+The pricing CTA and Pro modal link directly to the live Polar.sh checkout URL configured in [`src/config.js`](./src/config.js) (`$15` USD / `₫375,000` VND one-time). To change the product or price later:
+
+1. Update the product in your [Polar.sh](https://polar.sh/) dashboard.
+2. Edit [`src/config.js`](./src/config.js):
 
    ```js
-   POLAR_CHECKOUT_URL: 'https://buy.polar.sh/polar_cl_your_real_link',
+   PRO_PRICE_LABEL: '$15',
+   PRO_PRICE_NOTE: '$15 USD / ₫375,000 VND one-time',
+   POLAR_CHECKOUT_URL: 'https://buy.polar.sh/polar_cl_tbIF8KKZIw86kM14m7xs5BdcsrppeLPKhoEfm3AB0Nr',
    ```
 
-3. Update `PRO_PRICE_LABEL` if you pick a different price (e.g., `'$15'`).
-4. Commit and redeploy. Both the pricing card button and the Pro modal CTA automatically switch from placeholder mode to your live Polar.sh link.
+3. Commit and push to `main`. GitHub Pages serves the updated checkout link automatically without any build step.
 
 ## Deploying to GitHub Pages (Later, When Approved)
 

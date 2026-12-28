@@ -160,12 +160,13 @@ function initConfigUI() {
   els.proTerm.textContent = CONFIG.PRO_PRICE_TERM;
 
   const checkoutLive = isCheckoutConfigured();
+  const priceNote = CONFIG.PRO_PRICE_NOTE || `${CONFIG.PRO_PRICE_LABEL} ${CONFIG.PRO_PRICE_TERM}`;
   if (checkoutLive) {
     els.proCheckoutBtn.href = CONFIG.POLAR_CHECKOUT_URL;
     els.proCheckoutBtn.target = '_blank';
     els.proCheckoutBtn.rel = 'noopener noreferrer';
     els.proCheckoutBtn.textContent = `Get Pro — ${CONFIG.PRO_PRICE_LABEL} ${CONFIG.PRO_PRICE_TERM}`;
-    els.checkoutStatusNote.textContent = 'Secure checkout powered by Polar.sh.';
+    els.checkoutStatusNote.textContent = `Checkout opens on Polar.sh (${priceNote}).`;
 
     els.modalCheckoutLink.href = CONFIG.POLAR_CHECKOUT_URL;
     els.modalCheckoutLink.target = '_blank';
@@ -174,9 +175,9 @@ function initConfigUI() {
 
     els.modalCheckoutStatus.textContent = '';
     const strong = document.createElement('strong');
-    strong.textContent = 'Polar.sh checkout is configured';
+    strong.textContent = 'Checkout opens on Polar.sh';
     const p = document.createElement('p');
-    p.textContent = 'Continue to Polar.sh to complete your one-time purchase.';
+    p.textContent = `Continue to Polar.sh to complete your one-time purchase (${priceNote}).`;
     els.modalCheckoutStatus.append(strong, p);
   } else {
     els.proCheckoutBtn.href = '#buy-pro';
@@ -187,13 +188,15 @@ function initConfigUI() {
 function openProModal(featureName) {
   if (featureName) {
     els.modalFeatureNote.textContent =
-      `"${featureName}" is part of the planned Pro Pack. Core single-file cleaning and all 5 export formats remain free right now.`;
+      `"${featureName}" is part of the Pro Pack. Core single-file cleaning and all 5 export formats remain free right now.`;
   } else {
     els.modalFeatureNote.textContent =
-      'TidyData Pro is a planned one-time upgrade for repeat workflows. Core single-file cleaning and all 5 export formats remain free right now.';
+      'TidyData Pro is a one-time upgrade for repeat workflows. Core single-file cleaning and all 5 export formats remain free right now.';
   }
   if (typeof els.proModal.showModal === 'function') {
     els.proModal.showModal();
+  } else if (isCheckoutConfigured()) {
+    window.open(CONFIG.POLAR_CHECKOUT_URL, '_blank', 'noopener,noreferrer');
   } else {
     showToast('Pro checkout placeholder — configure Polar.sh URL in src/config.js');
   }

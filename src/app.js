@@ -1,8 +1,16 @@
 import { CONFIG, isCheckoutConfigured } from './config.js';
-import { DEFAULT_OPTIONS, cleanDataset, formatOutput } from './cleaner.js';
+import { DEFAULT_OPTIONS, cleanDataset, formatOutput, toCSV } from './cleaner.js';
+import {
+  clearStoredLicense,
+  loadStoredLicense,
+  maskLicenseKey,
+  saveStoredLicense,
+  validateLicenseKey,
+} from './license.js';
 import { SAMPLE_CSV, SAMPLE_JSON } from './samples.js';
 
 const THEME_STORAGE_KEY = 'tidydata_theme';
+const PRESETS_STORAGE_KEY = 'tidydata_presets';
 
 const FORMAT_META = {
   csv: { label: 'CSV', ext: 'csv', mime: 'text/csv;charset=utf-8' },
@@ -23,6 +31,9 @@ const state = {
   lastDataset: null,
   lastOutput: '',
   loadedFileName: '',
+  license: null,
+  presets: [],
+  batchDataset: null,
 };
 
 // Elements
@@ -37,6 +48,14 @@ const els = {
   checkoutStatusNote: document.getElementById('checkout-status-note'),
 
   themeToggle: document.getElementById('theme-toggle'),
+  proStatusBtn: document.getElementById('pro-status-btn'),
+  batchFilesBtn: document.getElementById('batch-files-btn'),
+  batchProChip: document.getElementById('batch-pro-chip'),
+  presetsBtn: document.getElementById('presets-btn'),
+  presetsProChip: document.getElementById('presets-pro-chip'),
+  openLicenseModalBtn: document.getElementById('open-license-modal-btn'),
+  footerSiteLink: document.getElementById('footer-site-link'),
+  footerSupportLink: document.getElementById('footer-support-link'),
   dataInput: document.getElementById('data-input'),
   dropzone: document.getElementById('dropzone'),
   fileInput: document.getElementById('file-input'),
@@ -101,6 +120,29 @@ const els = {
   modalFeatureNote: document.getElementById('pro-modal-feature-note'),
   modalCheckoutStatus: document.getElementById('modal-checkout-status'),
   modalCheckoutLink: document.getElementById('modal-checkout-link'),
+  licenseForm: document.getElementById('license-form'),
+  licenseKeyInput: document.getElementById('license-key-input'),
+  activateLicenseBtn: document.getElementById('activate-license-btn'),
+  licenseStatus: document.getElementById('license-status'),
+  licenseActivePanel: document.getElementById('license-active-panel'),
+  activeKeyMasked: document.getElementById('active-key-masked'),
+  activeKeyMeta: document.getElementById('active-key-meta'),
+  removeLicenseBtn: document.getElementById('remove-license-btn'),
+  presetsModal: document.getElementById('presets-modal'),
+  closePresetsModal: document.getElementById('close-presets-modal'),
+  presetsCloseBtn: document.getElementById('presets-close-btn'),
+  presetSaveForm: document.getElementById('preset-save-form'),
+  presetNameInput: document.getElementById('preset-name-input'),
+  presetsList: document.getElementById('presets-list'),
+  batchModal: document.getElementById('batch-modal'),
+  closeBatchModal: document.getElementById('close-batch-modal'),
+  batchCloseBtn: document.getElementById('batch-close-btn'),
+  batchFileInput: document.getElementById('batch-file-input'),
+  batchSummaryMeta: document.getElementById('batch-summary-meta'),
+  batchResultsWrap: document.getElementById('batch-results-wrap'),
+  batchResultsBody: document.getElementById('batch-results-body'),
+  batchLoadEditorBtn: document.getElementById('batch-load-editor-btn'),
+  batchDownloadBtn: document.getElementById('batch-download-btn'),
   toast: document.getElementById('toast'),
 };
 
@@ -158,6 +200,10 @@ function initConfigUI() {
   els.heroPrice.textContent = CONFIG.PRO_PRICE_LABEL;
   els.proPrice.textContent = CONFIG.PRO_PRICE_LABEL;
   els.proTerm.textContent = CONFIG.PRO_PRICE_TERM;
+  els.footerSiteLink.href = CONFIG.SITE_URL;
+  els.footerSiteLink.textContent = CONFIG.SITE_URL.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  els.footerSupportLink.href = `mailto:${CONFIG.SUPPORT_EMAIL}`;
+  els.footerSupportLink.textContent = CONFIG.SUPPORT_EMAIL;
 
   const checkoutLive = isCheckoutConfigured();
   const priceNote = CONFIG.PRO_PRICE_NOTE || `${CONFIG.PRO_PRICE_LABEL} ${CONFIG.PRO_PRICE_TERM}`;
@@ -177,12 +223,250 @@ function initConfigUI() {
     const strong = document.createElement('strong');
     strong.textContent = 'Checkout opens on Polar.sh';
     const p = document.createElement('p');
-    p.textContent = `Continue to Polar.sh to complete your one-time purchase (${priceNote}).`;
+    p.textContent = `Continue to Polar.sh to complete your one-time purchase (${priceNote}) and receive your ${CONFIG.POLAR_LICENSE_PREFIX}-... license key.`;
     els.modalCheckoutStatus.append(strong, p);
   } else {
     els.proCheckoutBtn.href = '#buy-pro';
     els.proCheckoutBtn.textContent = `Get Pro (${CONFIG.PRO_PRICE_LABEL}) — Ready for Polar.sh`;
   }
+}
+
+function isProActive() {
+  return Boolean(state.license && state.license.status === 'granted' && state.license.key);
+}
+
+function setLicenseStatus(message, isValid = false) {
+  if (!message) {
+    els.licenseStatus.hidden = true;
+    els.licenseStatus.textContent = '';
+    els.licenseStatus.classList.remove('is-valid', 'is-error');
+    return;
+  }
+  els.licenseStatus.textContent = message;
+  els.licenseStatus.classList.toggle('is-valid', isValid);
+  els.licenseStatus.classList.toggle('is-error', !isValid);
+  els.licenseStatus.hidden = false;
+}
+
+function updateProUI() {
+  const active = isProActive();
+  els.proStatusBtn.hidden = !active;
+  els.batchProChip.hidden = active;
+  els.presetsProChip.hidden = active;
+  els.licenseForm.hidden = active;
+  els.licenseActivePanel.hidden = !active;
+  els.modalCheckoutStatus.hidden = active;
+  els.modalCheckoutLink.hidden = active;
+
+  if (active) {
+    els.activeKeyMasked.textContent = maskLicenseKey(state.license.key);
+    els.activeKeyMeta.textContent = state.license.expiresAt
+      ? `Valid until ${state.license.expiresAt.slice(0, 10)}`
+      : 'Lifetime license';
+    els.openLicenseModalBtn.textContent = `Pro Active (${maskLicenseKey(state.license.key)}) — Manage`;
+    els.modalCloseBtn.textContent = 'Done';
+  } else {
+    els.openLicenseModalBtn.textContent = 'Already have a license key? Activate';
+    els.modalCloseBtn.textContent = 'Keep Using Free Tool';
+  }
+}
+
+function loadPresetsFromStorage() {
+  try {
+    const raw = localStorage.getItem(PRESETS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePresetsToStorage() {
+  try {
+    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(state.presets));
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+function renderPresetsList() {
+  els.presetsList.textContent = '';
+  if (!state.presets.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'No presets saved yet. Configure your options and save one above.';
+    els.presetsList.appendChild(empty);
+    return;
+  }
+
+  state.presets.forEach((preset, idx) => {
+    const row = document.createElement('div');
+    row.className = 'preset-item';
+
+    const info = document.createElement('div');
+    const name = document.createElement('div');
+    name.className = 'preset-item-name';
+    name.textContent = preset.name;
+    const meta = document.createElement('div');
+    meta.className = 'preset-item-meta';
+    const o = preset.options || {};
+    meta.textContent = `headers: ${o.headerStyle || 'keep'} · dedupe: ${o.deduplicate ? 'on' : 'off'} · flatten: ${o.flattenJson ? 'on' : 'off'}`;
+    info.append(name, meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'preset-item-actions';
+
+    const applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = 'btn btn-soft btn-xs';
+    applyBtn.textContent = 'Apply';
+    applyBtn.addEventListener('click', () => {
+      state.options = { ...DEFAULT_OPTIONS, ...preset.options };
+      syncControlsFromState();
+      processInput();
+      if (typeof els.presetsModal.close === 'function') els.presetsModal.close();
+      showToast(`Applied preset "${preset.name}"`);
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn btn-ghost btn-xs';
+    delBtn.textContent = 'Delete';
+    delBtn.addEventListener('click', () => {
+      state.presets.splice(idx, 1);
+      savePresetsToStorage();
+      renderPresetsList();
+      showToast(`Deleted preset "${preset.name}"`);
+    });
+
+    actions.append(applyBtn, delBtn);
+    row.append(info, actions);
+    els.presetsList.appendChild(row);
+  });
+}
+
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(new Error(`Could not read "${file.name}".`));
+    reader.readAsText(file);
+  });
+}
+
+async function handleBatchFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+
+  els.batchResultsBody.textContent = '';
+  els.batchSummaryMeta.textContent = `Processing ${files.length} file(s) locally...`;
+  els.batchResultsWrap.hidden = false;
+  els.batchLoadEditorBtn.disabled = true;
+  els.batchDownloadBtn.disabled = true;
+
+  const headerSet = new Set();
+  const parsedItems = [];
+  let totalDupes = 0;
+  let successCount = 0;
+
+  for (const file of files) {
+    const tr = document.createElement('tr');
+    const nameTd = document.createElement('td');
+    nameTd.textContent = file.name;
+    const fmtTd = document.createElement('td');
+    const rowsTd = document.createElement('td');
+    const dupesTd = document.createElement('td');
+    const statusTd = document.createElement('td');
+
+    try {
+      const text = await readFileAsText(file);
+      const ds = cleanDataset(text, state.options);
+      for (const h of ds.headers) headerSet.add(h);
+      parsedItems.push(ds);
+      totalDupes += ds.stats.duplicatesRemoved;
+      successCount += 1;
+
+      fmtTd.textContent = ds.detectedFormat.toUpperCase();
+      rowsTd.textContent = `${ds.stats.rowsBefore} → ${ds.stats.rowsAfter}`;
+      dupesTd.textContent = String(ds.stats.duplicatesRemoved);
+      statusTd.textContent = 'Cleaned';
+    } catch (err) {
+      fmtTd.textContent = '—';
+      rowsTd.textContent = '—';
+      dupesTd.textContent = '—';
+      statusTd.textContent = err instanceof Error ? err.message : 'Error';
+    }
+
+    tr.append(nameTd, fmtTd, rowsTd, dupesTd, statusTd);
+    els.batchResultsBody.appendChild(tr);
+  }
+
+  const mergedHeaders = Array.from(headerSet);
+  const mergedRows = [];
+  for (const ds of parsedItems) {
+    const colMap = new Map(ds.headers.map((h, i) => [h, i]));
+    for (const row of ds.rows) {
+      mergedRows.push(
+        mergedHeaders.map((h) => {
+          const idx = colMap.get(h);
+          return idx !== undefined ? row[idx] ?? '' : '';
+        })
+      );
+    }
+  }
+
+  state.batchDataset = mergedHeaders.length
+    ? { headers: mergedHeaders, rows: mergedRows }
+    : null;
+
+  els.batchSummaryMeta.textContent =
+    `${successCount}/${files.length} files cleaned · ${mergedRows.length.toLocaleString()} merged rows · ${mergedHeaders.length} columns · ${totalDupes} dupes removed`;
+
+  const hasMerged = Boolean(state.batchDataset);
+  els.batchLoadEditorBtn.disabled = !hasMerged;
+  els.batchDownloadBtn.disabled = !hasMerged;
+  const meta = FORMAT_META[state.outputFormat];
+  els.batchDownloadBtn.textContent = `Download Merged ${meta.label}`;
+}
+
+async function handleLicenseSubmit(e) {
+  e.preventDefault();
+  const rawKey = els.licenseKeyInput.value;
+  els.activateLicenseBtn.disabled = true;
+  els.licenseKeyInput.disabled = true;
+  els.activateLicenseBtn.textContent = 'Validating...';
+  setLicenseStatus('', false);
+
+  try {
+    const result = await validateLicenseKey(rawKey);
+    if (result.valid) {
+      state.license = {
+        key: result.key,
+        status: result.status,
+        expiresAt: result.expiresAt,
+      };
+      saveStoredLicense(state.license);
+      els.licenseKeyInput.value = '';
+      setLicenseStatus(result.message, true);
+      updateProUI();
+      showToast('TidyData Pro unlocked on this device');
+    } else {
+      setLicenseStatus(result.message, false);
+    }
+  } finally {
+    els.activateLicenseBtn.disabled = false;
+    els.licenseKeyInput.disabled = false;
+    els.activateLicenseBtn.textContent = 'Activate';
+  }
+}
+
+function handleRemoveLicense() {
+  clearStoredLicense();
+  state.license = null;
+  setLicenseStatus('', false);
+  updateProUI();
+  showToast('License key removed from this device');
 }
 
 function openProModal(featureName) {
@@ -696,9 +980,103 @@ function bindEvents() {
   els.copyBtn.addEventListener('click', copyOutput);
   els.downloadBtn.addEventListener('click', downloadOutput);
 
-  // Pro modal hooks (only intercept #buy-pro when checkout URL is still placeholder)
-  document.querySelectorAll('.pro-trigger').forEach((btn) => {
-    btn.addEventListener('click', () => openProModal(btn.dataset.proFeature));
+  // Pro license & gated feature hooks
+  els.proStatusBtn.addEventListener('click', () => openProModal(''));
+  els.openLicenseModalBtn.addEventListener('click', () => openProModal(''));
+
+  els.licenseForm.addEventListener('submit', handleLicenseSubmit);
+  els.removeLicenseBtn.addEventListener('click', handleRemoveLicense);
+
+  els.presetsBtn.addEventListener('click', () => {
+    if (!isProActive()) {
+      openProModal('Saved cleaning presets');
+      return;
+    }
+    renderPresetsList();
+    if (typeof els.presetsModal.showModal === 'function') els.presetsModal.showModal();
+  });
+
+  els.presetSaveForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = els.presetNameInput.value.trim();
+    if (!name) return;
+    state.presets.push({
+      name,
+      options: { ...state.options },
+      savedAt: new Date().toISOString(),
+    });
+    savePresetsToStorage();
+    els.presetNameInput.value = '';
+    renderPresetsList();
+    showToast(`Saved preset "${name}"`);
+  });
+
+  els.closePresetsModal.addEventListener('click', () => {
+    if (els.presetsModal.open) els.presetsModal.close();
+  });
+  els.presetsCloseBtn.addEventListener('click', () => {
+    if (els.presetsModal.open) els.presetsModal.close();
+  });
+  els.presetsModal.addEventListener('click', (e) => {
+    if (e.target === els.presetsModal) els.presetsModal.close();
+  });
+
+  els.batchFilesBtn.addEventListener('click', () => {
+    if (!isProActive()) {
+      openProModal('Batch multi-file cleaning & merged export');
+      return;
+    }
+    const meta = FORMAT_META[state.outputFormat];
+    els.batchDownloadBtn.textContent = `Download Merged ${meta.label}`;
+    if (typeof els.batchModal.showModal === 'function') els.batchModal.showModal();
+  });
+
+  els.batchFileInput.addEventListener('change', (e) => {
+    if (e.target.files?.length) handleBatchFiles(e.target.files);
+    els.batchFileInput.value = '';
+  });
+
+  els.batchLoadEditorBtn.addEventListener('click', () => {
+    if (!state.batchDataset) return;
+    state.loadedFileName = 'batch_merged.csv';
+    state.options.format = 'auto';
+    state.options.delimiter = 'auto';
+    state.options.hasHeader = true;
+    syncControlsFromState();
+    els.dataInput.value = toCSV(state.batchDataset.headers, state.batchDataset.rows);
+    processInput();
+    if (els.batchModal.open) els.batchModal.close();
+    showToast('Loaded merged batch dataset into editor');
+  });
+
+  els.batchDownloadBtn.addEventListener('click', () => {
+    if (!state.batchDataset) return;
+    const meta = FORMAT_META[state.outputFormat];
+    const formatted = formatOutput(state.batchDataset, state.outputFormat, {
+      jsonPretty: state.jsonPretty,
+      sqlTableName: state.sqlTableName,
+    });
+    const fileName = `tidydata-batch-merged.${meta.ext}`;
+    const blob = new Blob([formatted], { type: meta.mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Downloaded ${fileName}`);
+  });
+
+  els.closeBatchModal.addEventListener('click', () => {
+    if (els.batchModal.open) els.batchModal.close();
+  });
+  els.batchCloseBtn.addEventListener('click', () => {
+    if (els.batchModal.open) els.batchModal.close();
+  });
+  els.batchModal.addEventListener('click', (e) => {
+    if (e.target === els.batchModal) els.batchModal.close();
   });
 
   els.proCheckoutBtn.addEventListener('click', (e) => {
@@ -723,11 +1101,12 @@ function bindEvents() {
 }
 
 // Initialize app
+state.license = loadStoredLicense();
+state.presets = loadPresetsFromStorage();
 initTheme();
 initConfigUI();
+updateProUI();
 syncControlsFromState();
 bindEvents();
 
-// Pre-load the messy CSV sample? Keep empty with clear CTA so users see the true state,
-// OR leave empty with instant sample buttons. Let's keep clean empty state + crisp sample buttons.
 processInput();

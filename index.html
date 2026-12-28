@@ -39,6 +39,15 @@
         <div class="topbar-actions">
           <button
             type="button"
+            class="pro-active-pill"
+            id="pro-status-btn"
+            hidden
+            title="Manage TidyData Pro license"
+          >
+            Pro Active
+          </button>
+          <button
+            type="button"
             class="icon-btn"
             id="theme-toggle"
             aria-label="Toggle color theme"
@@ -110,8 +119,8 @@
                   <span class="format-badge" id="detected-badge">Ready</span>
                 </div>
                 <div class="panel-header-actions">
-                  <button type="button" class="btn btn-ghost btn-xs pro-trigger" data-pro-feature="Batch multi-file cleaning &amp; zip export">
-                    Batch files <span class="pro-chip">PRO</span>
+                  <button type="button" class="btn btn-ghost btn-xs" id="batch-files-btn">
+                    Batch files <span class="pro-chip" id="batch-pro-chip">PRO</span>
                   </button>
                   <button type="button" class="btn btn-ghost btn-xs" id="clear-input-btn">Clear</button>
                 </div>
@@ -162,8 +171,8 @@
                   <h2 class="panel-title">2. Cleaning &amp; Transforms</h2>
                 </div>
                 <div class="panel-header-actions">
-                  <button type="button" class="btn btn-ghost btn-xs pro-trigger" data-pro-feature="Saved cleaning presets">
-                    Presets <span class="pro-chip">PRO</span>
+                  <button type="button" class="btn btn-ghost btn-xs" id="presets-btn">
+                    Presets <span class="pro-chip" id="presets-pro-chip">PRO</span>
                   </button>
                   <button type="button" class="btn btn-ghost btn-xs" id="reset-options-btn">Reset</button>
                 </div>
@@ -487,6 +496,9 @@
               <p class="price-footnote" id="checkout-status-note">
                 Checkout opens on Polar.sh ($15 USD / ₫375,000 VND one-time).
               </p>
+              <button type="button" class="btn btn-ghost btn-xs price-license-link" id="open-license-modal-btn">
+                Already have a license key? Activate
+              </button>
             </div>
           </div>
         </div>
@@ -504,7 +516,7 @@
             <ul>
               <li><strong>No server uploads:</strong> There is no backend API and no network call made with your data.</li>
               <li><strong>No tracking or cookies:</strong> No analytics, no pixels, no fingerprinting, and no advertising scripts.</li>
-              <li><strong>Minimal local storage:</strong> Only your optional light/dark theme choice is stored in <code>localStorage</code>.</li>
+              <li><strong>Minimal local storage:</strong> Only your optional light/dark theme choice, activated Pro license key, and saved Pro presets are stored in <code>localStorage</code>. Key verification sends only the key you enter to Polar.sh.</li>
             </ul>
           </div>
         </div>
@@ -515,18 +527,20 @@
       <div class="container footer-inner">
         <div>
           <strong id="footer-brand">TidyData</strong>
-          <span class="muted"> · v<span id="footer-version">1.0.0</span> · 100% client-side CSV &amp; JSON cleaner</span>
+          <span class="muted"> · v<span id="footer-version">1.0.0</span> · 100% client-side CSV &amp; JSON cleaner · </span>
+          <a href="https://tidydata.sangne.com/" class="footer-inline-link" id="footer-site-link">tidydata.sangne.com</a>
         </div>
         <div class="footer-links">
           <a href="#tool">Tool</a>
           <a href="#pricing">Pricing</a>
           <a href="#privacy">Privacy</a>
+          <a href="mailto:support@sangne.com" id="footer-support-link">support@sangne.com</a>
           <a href="#top">Back to top ↑</a>
         </div>
       </div>
     </footer>
 
-    <!-- Pro / Polar.sh Checkout Modal -->
+    <!-- Pro / Polar.sh Checkout & License Activation Modal -->
     <dialog id="pro-modal" class="modal" aria-labelledby="pro-modal-title">
       <div class="modal-card">
         <div class="modal-header">
@@ -537,29 +551,43 @@
         </div>
 
         <p class="muted" id="pro-modal-feature-note">
-          This feature is part of the Pro Pack. Core single-file cleaning and all 5 export formats remain free and active.
+          Unlock Batch multi-file cleaning and Saved cleaning presets with a one-time license. Core single-file cleaning and all 5 export formats remain free.
         </p>
 
         <div class="modal-callout" id="modal-checkout-status">
           <strong>Checkout opens on Polar.sh</strong>
           <p>
-            Continue to Polar.sh to complete your one-time purchase ($15 USD / ₫375,000 VND).
+            Continue to Polar.sh to complete your one-time purchase ($15 USD / ₫375,000 VND) and receive your <code>TIDY-...</code> license key.
           </p>
         </div>
 
-        <div class="license-placeholder">
+        <form id="license-form" class="license-section" novalidate>
           <label for="license-key-input">Polar.sh License Key</label>
           <div class="license-row">
             <input
               type="text"
               id="license-key-input"
               class="input"
-              placeholder="In-browser key check not connected yet"
-              disabled
+              placeholder="TIDY-XXXX-XXXX-XXXX"
+              autocomplete="off"
+              spellcheck="false"
             />
-            <button type="button" class="btn btn-secondary btn-sm" disabled>Verify</button>
+            <button type="submit" class="btn btn-primary btn-sm" id="activate-license-btn">Activate</button>
           </div>
-          <span class="muted">In-browser license verification is not connected in this static version (no fake keys or bypasses).</span>
+          <div id="license-status" class="license-status" role="status" aria-live="polite" hidden></div>
+          <span class="muted">Verified directly with Polar.sh public Customer Portal API. Questions? <a href="mailto:support@sangne.com" class="inline-link">support@sangne.com</a></span>
+        </form>
+
+        <div id="license-active-panel" class="license-active-panel" hidden>
+          <div class="license-active-row">
+            <div>
+              <span class="pro-active-pill">Pro Active</span>
+              <div class="license-masked-key" id="active-key-masked"></div>
+              <div class="muted license-meta" id="active-key-meta">Lifetime license</div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-xs" id="remove-license-btn">Remove key</button>
+          </div>
+          <p class="muted license-meta">Batch multi-file cleaning and Saved cleaning presets are unlocked on this device.</p>
         </div>
 
         <div class="modal-actions">
@@ -573,6 +601,87 @@
             Buy Pro ($15) on Polar.sh
           </a>
           <button type="button" class="btn btn-secondary" id="modal-close-btn">Keep Using Free Tool</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Pro Feature: Saved Cleaning Presets Modal -->
+    <dialog id="presets-modal" class="modal modal-wide" aria-labelledby="presets-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="panel-title-group">
+            <h3 id="presets-modal-title">Saved Cleaning Presets</h3>
+            <span class="pro-active-pill">Pro</span>
+          </div>
+          <button type="button" class="icon-btn" id="close-presets-modal" aria-label="Close presets modal">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <form id="preset-save-form" class="license-row preset-save-row">
+          <input
+            type="text"
+            id="preset-name-input"
+            class="input"
+            placeholder="Preset name (e.g. Stripe CSV -> snake_case)"
+            maxlength="60"
+            required
+          />
+          <button type="submit" class="btn btn-primary btn-sm">Save Current</button>
+        </form>
+
+        <div id="presets-list" class="presets-list"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="presets-close-btn">Close</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Pro Feature: Batch Multi-File Clean & Merged Export Modal -->
+    <dialog id="batch-modal" class="modal modal-wide" aria-labelledby="batch-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="panel-title-group">
+            <h3 id="batch-modal-title">Batch Multi-File Clean &amp; Merge</h3>
+            <span class="pro-active-pill">Pro</span>
+          </div>
+          <button type="button" class="icon-btn" id="close-batch-modal" aria-label="Close batch modal">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <p class="muted batch-note">
+          Select multiple <code>.csv</code>, <code>.tsv</code>, <code>.json</code>, or <code>.txt</code> files. Each file is cleaned locally using your current transform options, then merged into one dataset (headers unioned in first-seen order).
+        </p>
+
+        <div class="batch-controls">
+          <label class="btn btn-primary btn-sm file-picker-label">
+            Select Multiple Files
+            <input type="file" id="batch-file-input" accept=".csv,.tsv,.json,.txt,text/csv,text/tab-separated-values,application/json,text/plain" multiple hidden />
+          </label>
+          <span id="batch-summary-meta" class="muted">No files selected yet.</span>
+        </div>
+
+        <div id="batch-results-wrap" class="batch-results-wrap" hidden>
+          <table class="data-table batch-table">
+            <thead>
+              <tr>
+                <th>File</th>
+                <th>Format</th>
+                <th>Rows</th>
+                <th>Dupes</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="batch-results-body"></tbody>
+          </table>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="batch-load-editor-btn" disabled>Load Merged Into Editor</button>
+          <button type="button" class="btn btn-primary" id="batch-download-btn" disabled>Download Merged</button>
+          <button type="button" class="btn btn-secondary" id="batch-close-btn">Close</button>
         </div>
       </div>
     </dialog>

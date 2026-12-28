@@ -1,20 +1,26 @@
 /**
  * TidyData configuration.
  *
- * Update POLAR_CHECKOUT_URL or PRO_PRICE_LABEL below whenever your Polar.sh
- * product settings change. No build step is required — push to GitHub Pages
- * and the checkout CTAs update automatically.
+ * Update POLAR_CHECKOUT_URL, POLAR_ORG_ID, or PRO_PRICE_LABEL below whenever
+ * your Polar.sh product settings change. No build step is required — push to
+ * GitHub Pages and the app updates automatically.
+ *
+ * Note: POLAR_ORG_ID and POLAR_VALIDATE_URL are public, unauthenticated
+ * Customer Portal values. Never put private API tokens in client-side code.
  */
 export const CONFIG = Object.freeze({
   APP_NAME: 'TidyData',
   TAGLINE: 'Privacy-First CSV & JSON Cleaner & Formatter',
   VERSION: '1.0.0',
+  SITE_URL: 'https://tidydata.sangne.com/',
+  SUPPORT_EMAIL: 'support@sangne.com',
   PRO_PRICE_LABEL: '$15',
   PRO_PRICE_TERM: 'one-time',
   PRO_PRICE_NOTE: '$15 USD / ₫375,000 VND one-time',
   POLAR_CHECKOUT_URL: 'https://buy.polar.sh/polar_cl_tbIF8KKZIw86kM14m7xs5BdcsrppeLPKhoEfm3AB0Nr',
-  // Optional Polar.sh license validation endpoint (not yet connected in this static MVP)
-  POLAR_LICENSE_KEY_HELP_URL: 'https://docs.polar.sh/',
+  POLAR_ORG_ID: 'ea0efa81-11ce-41f2-92cf-911035e11a73',
+  POLAR_VALIDATE_URL: 'https://api.polar.sh/v1/customer-portal/license-keys/validate',
+  POLAR_LICENSE_PREFIX: 'TIDY',
   PREVIEW_ROW_LIMIT: 50,
   MAX_RECOMMENDED_FILE_MB: 25,
 });

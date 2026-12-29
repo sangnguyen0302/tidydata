@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fix Garbled Excel CSV UTF-8, Vietnamese Accents &amp; Leading Zeros — TidyData</title>
+    <meta
+      name="description"
+      content="Fix broken Vietnamese, accented, and CJK characters when opening CSVs in Excel by adding UTF-8 BOM, and preserve leading zeros on phone numbers and ZIP codes. 100% private in-browser tool."
+    />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b0d12" />
+    <link rel="canonical" href="https://tidydata.sangne.com/fix-excel-utf8-vietnamese.html" />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="TidyData" />
+    <meta property="og:url" content="https://tidydata.sangne.com/fix-excel-utf8-vietnamese.html" />
+    <meta property="og:title" content="Fix Garbled Excel CSV UTF-8 &amp; Keep Leading Zeros — TidyData" />
+    <meta
+      property="og:description"
+      content="Stop Microsoft Excel from turning Vietnamese text into garbled symbols and stripping leading zeros from phone numbers or order IDs. 100% local in your browser."
+    />
+    <meta property="og:image" content="https://tidydata.sangne.com/assets/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="TidyData — Fix messy CSV &amp; Excel files in 1 click. UTF-8 BOM and Excel-safe IDs, zero uploads."
+    />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Fix Garbled Excel CSV UTF-8 &amp; Keep Leading Zeros — TidyData" />
+    <meta
+      name="twitter:description"
+      content="Add UTF-8 BOM for Vietnamese/accented Excel CSVs and preserve leading zeros on phone numbers, ZIP codes, and long IDs locally."
+    />
+    <meta name="twitter:image" content="https://tidydata.sangne.com/assets/og-card.png" />
+    <meta
+      name="twitter:image:alt"
+      content="TidyData — Fix messy CSV &amp; Excel files in 1 click. UTF-8 BOM and Excel-safe IDs, zero uploads."
+    />
+
+    <link rel="stylesheet" href="./src/styles.css" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Why does Microsoft Excel show garbled Vietnamese or accented characters in CSV files?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "When you double-click a UTF-8 CSV without a Byte Order Mark (BOM), desktop Excel often assumes a legacy Windows ANSI encoding instead of UTF-8. Adding the invisible EF BB BF UTF-8 BOM header tells Excel to decode Vietnamese, accented European, and CJK characters properly."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I stop Excel from removing leading zeros from phone numbers and ZIP codes?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Turn on Keep leading 0s in phones/ZIPs (Excel-safe IDs) in TidyData. It wraps leading-zero values like 0901234567 and 00501, plus 15+ digit IDs that Excel would turn into scientific notation, as formula-quoted text strings such as =\"0901234567\"."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Should I enable Excel-safe IDs when importing into a database or script?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Use Excel-safe IDs specifically when opening the CSV inside Microsoft Excel. Standard CSV parsers and SQL importers see the literal =\"...\" wrapper, so leave that checkbox off for automated pipelines and keep UTF-8 BOM on only when needed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are my contact lists or customer phone numbers uploaded anywhere?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. TidyData runs 100% locally in your browser memory with zero server uploads, zero backend storage, and no tracking cookies."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a href="./" class="brand" aria-label="TidyData home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" width="17" height="17">
+              <path d="M4.5 7h15M4.5 12h10.5M4.5 17h6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+              <circle cx="18" cy="17" r="2.3" fill="#34d399" />
+            </svg>
+          </span>
+          <span class="brand-name">TidyData</span>
+          <span class="brand-pill">Local-only</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="./#tool">Tool</a>
+          <a href="./#features">Features</a>
+          <a href="./#pricing">Pricing</a>
+          <a href="./#privacy">Privacy</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <a href="./#tool" class="btn btn-primary btn-sm">Open Cleaner</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="guide-hero">
+        <div class="container guide-inner">
+          <nav class="guide-breadcrumb" aria-label="Breadcrumb">
+            <a href="./">TidyData</a>
+            <span aria-hidden="true">/</span>
+            <span>Fix Excel UTF-8 &amp; Leading Zeros</span>
+          </nav>
+          <div class="trust-badge">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            Free forever · 100% in-browser, zero uploads
+          </div>
+          <h1 class="guide-title">Fix garbled Excel CSV UTF-8 text &amp; keep leading zeros intact.</h1>
+          <p class="guide-lead">
+            Double-clicking a CSV in Excel breaks Vietnamese diacritics, accented European names, and CJK text into mojibake — and silently strips leading zeros from phone numbers (<code>0901234567</code> → <code>901234567</code>) or turns 16-digit order IDs into <code>1.23E+15</code>. TidyData fixes both in one click without uploading your spreadsheet.
+          </p>
+          <div class="guide-cta-row">
+            <a href="./#tool" class="btn btn-primary">Fix CSV for Excel Free →</a>
+            <a href="./#privacy" class="btn btn-secondary">How Local-Only Privacy Works</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide-section">
+        <div class="container guide-inner">
+          <h2 class="guide-h2">What actually breaks when Excel opens a CSV</h2>
+          <ul class="guide-list">
+            <li><strong>Missing UTF-8 BOM header:</strong> Without the 3-byte Byte Order Mark (<code>0xEF 0xBB 0xBF</code>), desktop Excel often falls back to Windows-1252, turning <code>Nguyễn Minh Châu</code> into garbled symbols like <code>Nguyá»…n Minh ChÃ¢u</code>.</li>
+            <li><strong>Stripped leading zeros:</strong> Excel auto-casts phone numbers like <code>0901234567</code> and postal codes like <code>00501</code> into plain numbers, erasing the leading <code>0</code> on save.</li>
+            <li><strong>Scientific notation on long IDs:</strong> 15+ digit order IDs or tracking numbers like <code>1234567890123456</code> get displayed as <code>1.23457E+15</code> and lose trailing digits if re-saved.</li>
+            <li><strong>Stray spaces &amp; smart quotes:</strong> Exports pasted from web forms or Notion often carry non-breaking spaces (<code>\u00A0</code>), curly quotes, and duplicate blank rows.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="guide-section guide-section-alt">
+        <div class="container guide-inner">
+          <h2 class="guide-h2">Real before &amp; after example</h2>
+          <p class="guide-p">
+            Enable <strong>Fix accents in Excel (UTF-8 BOM)</strong> and optionally toggle <strong>Keep leading 0s in phones/ZIPs</strong> when exporting for Excel.
+          </p>
+
+          <div class="guide-compare">
+            <div class="guide-code-card">
+              <div class="guide-code-head">
+                <span class="guide-tag-before">BEFORE — How Excel reads a raw CSV</span>
+                <span class="muted">No BOM · Auto-cast numbers</span>
+              </div>
+              <pre class="guide-pre">Order ID          | Customer Name        | Phone     | Postal
+1.23457E+15       | Nguyá»…n Minh ChÃ¢u  | 901234567 | 501
+9.87654E+15       | Tráº§n Quá»‘c Báº£o  | 912345678 | 2108
+2.34568E+15       | â€œJosÃ©â€ GarcÃ­a   | 612345678 | 8001</pre>
+            </div>
+
+            <div class="guide-code-card is-after">
+              <div class="guide-code-head">
+                <span class="guide-tag-after">AFTER — TidyData Excel CSV output</span>
+                <span class="muted">UTF-8 BOM + Excel-safe IDs</span>
+              </div>
+              <pre class="guide-pre">[UTF-8 BOM \uFEFF]
+Order ID,Customer Name,Phone,Postal
+="1234567890123456",Nguyễn Minh Châu,="0901234567",="00501"
+="9876543210987654",Trần Quốc Bảo,="0912345678",="02108"
+="2345678901234567","""José"" García",+34 612 345 678,="08001"</pre>
+            </div>
+          </div>
+
+          <div class="guide-callout" style="margin-top: 1rem;">
+            <h3>When to turn Excel-safe IDs OFF</h3>
+            <p>
+              The <code>="0901234567"</code> syntax is a deliberate Microsoft Excel trick to force text display. If you are uploading the CSV to a Python script, database, or CRM API instead of opening it in Excel, leave <strong>Keep leading 0s in phones/ZIPs</strong> unchecked so standard parsers receive clean plain strings.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide-section">
+        <div class="container guide-inner">
+          <h2 class="guide-h2">Fix your CSV in 3 clicks (no Excel import wizard needed)</h2>
+          <div class="guide-steps">
+            <article class="guide-step">
+              <span class="guide-step-num">1</span>
+              <h3>Paste or drop your file</h3>
+              <p>Open TidyData and drop your <code>.csv</code> or <code>.tsv</code> file — customer lists stay strictly inside your browser tab.</p>
+            </article>
+            <article class="guide-step">
+              <span class="guide-step-num">2</span>
+              <h3>Click “Fix for Excel”</h3>
+              <p>The preset turns on UTF-8 BOM for Vietnamese/accented/CJK text, enables Excel-safe leading zeros, and drops blank rows.</p>
+            </article>
+            <article class="guide-step">
+              <span class="guide-step-num">3</span>
+              <h3>Download &amp; double-click</h3>
+              <p>Click <em>Download CSV</em> and open it directly in Excel. Diacritics, leading zeros, and 16-digit IDs render cleanly right away.</p>
+            </article>
+          </div>
+
+          <div class="guide-callout is-good">
+            <h3>100% in-browser privacy guarantee</h3>
+            <p>
+              Customer phone numbers, names, and order IDs never leave your computer. TidyData processes everything locally with zero upload endpoints and zero tracking cookies. Fixing Excel UTF-8 BOM and Excel-safe IDs is completely <strong>free forever</strong>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide-section guide-section-alt">
+        <div class="container guide-inner">
+          <h2 class="guide-h2">Frequently asked questions</h2>
+          <div class="faq-grid" style="margin-top: 1rem;">
+            <details class="faq-item" open>
+              <summary>Why does Excel show garbled Vietnamese or accented characters?</summary>
+              <p>Without a UTF-8 Byte Order Mark (BOM), desktop Excel often opens CSV files using a legacy Windows ANSI encoding instead of UTF-8. Adding the invisible BOM tells Excel to render Unicode accents cleanly.</p>
+            </details>
+            <details class="faq-item">
+              <summary>How do I keep leading zeros on phone numbers and ZIP codes in Excel?</summary>
+              <p>Enable <code>Keep leading 0s in phones/ZIPs</code> in TidyData&apos;s output toolbar. It safely wraps leading-zero values and 15+ digit IDs as <code>="0901234567"</code> so Excel treats them as text.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Should I use Excel-safe IDs for SQL or Python imports?</summary>
+              <p>No — leave that checkbox off for automated CSV parsers and databases. Keep it enabled strictly when opening the downloaded CSV directly in Microsoft Excel.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Are my contact lists or customer phone numbers uploaded anywhere?</summary>
+              <p>No. TidyData is a static client-side tool. Every file is processed strictly in your browser&apos;s memory with zero server uploads.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide-section">
+        <div class="container guide-inner">
+          <div class="guide-cta-box">
+            <h2>Fix your Excel CSV in seconds — free &amp; private</h2>
+            <p>Add UTF-8 BOM, preserve leading zeros, clean stray quotes, and inspect the live preview right in your browser.</p>
+            <a href="./#tool" class="btn btn-primary">Open TidyData Cleaner →</a>
+          </div>
+
+          <h2 class="guide-h2" style="margin-top: 2rem;">More private CSV &amp; JSON guides</h2>
+          <div class="guide-related">
+            <a href="./bank-csv-to-quickbooks.html" class="guide-related-card">
+              <strong>Bank CSV to QuickBooks &amp; Xero →</strong>
+              <span>Clean POS/ACH memo noise and merge Debit &amp; Credit into signed Amount.</span>
+            </a>
+            <a href="./flatten-json-to-csv.html" class="guide-related-card">
+              <strong>Flatten nested JSON to CSV or SQL →</strong>
+              <span>Unpack nested API payloads into spreadsheet columns with zero uploads.</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-inner">
+          <div>
+            <strong>TidyData</strong>
+            <span class="muted"> · 100% client-side CSV &amp; JSON cleaner · </span>
+            <a href="https://tidydata.sangne.com/" class="footer-inline-link">tidydata.sangne.com</a>
+          </div>
+          <div class="footer-links">
+            <a href="./#tool">Tool</a>
+            <a href="./#pricing">Pricing</a>
+            <a href="./#privacy">Privacy</a>
+            <a href="mailto:support@sangne.com">support@sangne.com</a>
+          </div>
+        </div>
+        <div class="footer-meta-row">
+          <nav class="footer-guides" aria-label="Guides">
+            <span class="footer-guides-label">Guides:</span>
+            <a href="./bank-csv-to-quickbooks.html">Bank CSV to QuickBooks &amp; Xero</a>
+            <a href="./fix-excel-utf8-vietnamese.html">Fix Excel UTF-8 &amp; Leading Zeros</a>
+            <a href="./flatten-json-to-csv.html">Flatten Nested JSON to CSV</a>
+          </nav>
+          <p class="footer-crosssell">
+            Sharing a launch link? Check Open Graph &amp; X card previews free with
+            <a href="https://linkpeek.sangne.com/" class="footer-inline-link" target="_blank" rel="noopener noreferrer">LinkPeek →</a>
+          </p>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ab66bfe8107a461e9ffc9e8e28a1e931"}'></script><!-- End Cloudflare Web Analytics -->
+  </body>
+</html>

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bank CSV to QuickBooks &amp; Xero Converter (Private, In-Browser) — TidyData</title>
+    <meta
+      name="description"
+      content="Convert messy bank statement CSV files to QuickBooks (Date, Description, Amount) or Xero (*Date, *Amount, Payee, Description, Reference) 100% locally in your browser. Zero uploads."
+    />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b0d12" />
+    <link rel="canonical" href="https://tidydata.sangne.com/bank-csv-to-quickbooks.html" />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="TidyData" />
+    <meta property="og:url" content="https://tidydata.sangne.com/bank-csv-to-quickbooks.html" />
+    <meta property="og:title" content="Bank CSV to QuickBooks &amp; Xero Converter — Zero Server Uploads" />
+    <meta
+      property="og:description"
+      content="Strip POS DEBIT and ACH noise, convert (250.00) to -250.00, merge Debit &amp; Credit columns, and export QuickBooks or Xero CSV locally in your browser."
+    />
+    <meta property="og:image" content="https://tidydata.sangne.com/assets/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="TidyData — Fix messy CSV &amp; Excel files in 1 click. 100% private in-browser cleaner, QuickBooks &amp; Xero ready."
+    />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Bank CSV to QuickBooks &amp; Xero Converter — Zero Server Uploads" />
+    <meta
+      name="twitter:description"
+      content="Clean bank memo clutter, merge Debit + Credit into signed Amount, and export QuickBooks or Xero CSV 100% locally."
+    />
+    <meta name="twitter:image" content="https://tidydata.sangne.com/assets/og-card.png" />
+    <meta
+      name="twitter:image:alt"
+      content="TidyData — Fix messy CSV &amp; Excel files in 1 click. 100% private in-browser cleaner, QuickBooks &amp; Xero ready."
+    />
+
+    <link rel="stylesheet" href="./src/styles.css" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does TidyData upload my bank statement CSV to a server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. TidyData is a static browser app. Your bank statement CSV is parsed, cleaned, and exported strictly inside your own browser tab memory with zero server uploads."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I convert separate Debit and Credit columns to a single Amount column for QuickBooks?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Paste or drop your bank CSV in TidyData and click Bank CSV to QuickBooks / Xero (or enable Combine Debit & Credit -> signed Amount). Debit rows become negative amounts, Credit rows become positive amounts, and accounting parentheses like (250.00) become -250.00."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What columns do QuickBooks and Xero require when importing a bank CSV?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "QuickBooks accepts a 3-column CSV with Date, Description, Amount. Xero bank statement imports use *Date, *Amount, Payee, Description, Reference. TidyData formats headers, ISO dates, and signed amounts for both layouts."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is QuickBooks and Xero CSV export free or paid?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Core single-file CSV cleaning, deduplication, UTF-8 BOM, accounting negative normalization, and 5 standard exports (CSV, JSON, TSV, Markdown, SQL) are free forever. QuickBooks/Xero one-click export formats, unlimited transform chains, PII redaction, JSON recipes, and batch merging are included in TidyData Pro for a one-time $8.99 USD launch price (40% off regular $15, no subscription)."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a href="./" class="brand" aria-label="TidyData home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" width="17" height="17">
+              <path d="M4.5 7h15M4.5 12h10.5M4.5 17h6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+              <circle cx="18" cy="17" r="2.3" fill="#34d399" />
+            </svg>
+          </span>
+          <span class="brand-name">TidyData</span>
+          <span class="brand-pill">Local-only</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="./#tool">Tool</a>
+          <a href="./#features">Features</a>
+          <a href="./#pricing">Pricing</a>
+          <a href="./#privacy">Privacy</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <a href="./#tool" class="btn btn-primary btn-sm">Open Cleaner</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="guide-hero">
+        <div class="container guide-inner">
+          <nav class="guide-breadcrumb" aria-label="Breadcrumb">
+            <a href="./">TidyData</a>
+            <span aria-hidden="true">/</span>
+            <span>Bank CSV to QuickBooks &amp; Xero</span>
+          </nav>
+          <div class="trust-badge">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            100% in-browser — bank data never leaves your device
+          </div>
+          <h1 class="guide-title">Convert bank statement CSVs to QuickBooks &amp; Xero without uploading a file.</h1>
+          <p class="guide-lead">
+            Raw bank exports rarely match accounting import templates. TidyData strips noisy <code>POS DEBIT</code>, <code>ACH</code>, and card suffix clutter, merges separate Debit and Credit columns into signed amounts, fixes accounting parentheses like <code>(250.00)</code>, and outputs clean QuickBooks or Xero CSVs right in your browser tab.
+          </p>
+          <div class="guide-cta-row">
+            <a href="./#tool" class="btn btn-primary">Open Bank CSV Cleaner →</a>
+            <a href="./#pricing" class="btn btn-secondary">See Free vs. $8.99 Pro</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide-section">
+        <div class="container guide-inner">
+          <h2 class="guide-h2">Why bank CSV imports fail in QuickBooks and Xero</h2>
+          <p class="guide-p">
+            When you export checking or credit-card statements from a bank, the CSV usually breaks accounting importers in four predictable ways:
+          </p>
+          <ul class="guide-list">
+            <li><strong>Split Debit &amp; Credit columns:</strong> QuickBooks 3-column imports expect a single signed <code>Amount</code> column (negative for outflows, positive for deposits).</li>
+            <li><strong>Accounting parentheses &amp; currency symbols:</strong> Values like <code>(250.00)</code> or <code>"$1,450.00"</code> fail numeric parsing or lose their minus sign.</li>
+            <li><strong>Noisy merchant memos:</strong> Prefixes like <code>POS DEBIT</code>, <code>ACH CREDIT</code>, <code>CHECKCARD 4321</code>, <code>PAYPAL *</code>, and trailing card numbers (<code>XXXX9912</code>, <code>#12345</code>) pollute payee matching rules.</li>
+            <li><strong>Mixed dates, blank rows &amp; duplicates:</strong> Trailing empty rows and duplicate pending/posted lines cause rejected uploads or double-counted transactions.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="guide-section guide-section-alt">
+        <div class="container guide-inner">
+          <h2 class="guide-h2">Real before &amp; after example</h2>
+          <p class="guide-p">
+            Here is the exact kind of messy bank statement TidyData processes locally in memory (fictional sample data matching the built-in <em>Bank Statement</em> demo).
+          </p>
+
+          <div class="guide-compare">
+            <div class="guide-code-card">
+              <div class="guide-code-head">
+                <span class="guide-tag-before">BEFORE — Raw bank CSV</span>
+                <span class="muted">6 columns, clutter, dupes</span>
+              </div>
+              <pre class="guide-pre">Posting Date,Description,Payee,Reference,Debit,Credit
+12/28/2026,POS DEBIT STARBUCKS #12345 XXXX9912,Starbucks,REF-1001,6.75,
+12/27/2026,ACH CREDIT STRIPE PAYOUT REF #987654,Stripe,PO-8821,,"$1,450.00"
+12/26/2026,CHECKCARD 4321 PAYPAL *AWS CLOUD,AWS,INV-2026-12,(250.00),
+12/28/2026,POS DEBIT STARBUCKS #12345 XXXX9912,Starbucks,REF-1001,6.75,
+,,,,,
+12/15/2026,ACH DEBIT GUSTO PAYROLL REF #TX-778899,Gusto,PR-1215,"2,800.00",</pre>
+            </div>
+
+            <div class="guide-code-card is-after">
+              <div class="guide-code-head">
+                <span class="guide-tag-after">AFTER — QuickBooks 3-column CSV</span>
+                <span class="muted">Clean, deduped, signed</span>
+              </div>
+              <pre class="guide-pre">Date,Description,Amount
+2026-12-28,STARBUCKS,-6.75
+2026-12-27,STRIPE PAYOUT,1450.00
+2026-12-26,AWS CLOUD,-250.00
+2026-12-15,GUSTO PAYROLL,-2800.00</pre>
+            </div>
+          </div>
+
+          <div class="guide-code-card is-after" style="margin-top: 0.9rem;">
+            <div class="guide-code-head">
+              <span class="guide-tag-after">OR — Xero 5-column bank CSV</span>
+              <span class="muted">*Date,*Amount,Payee,Description,Reference</span>
+            </div>
+            <pre class="guide-pre">*Date,*Amount,Payee,Description,Reference
+2026-12-28,-6.75,Starbucks,STARBUCKS,REF-1001
+2026-12-27,1450.00,Stripe,STRIPE PAYOUT,PO-8821
+2026-12-26,-250.00,AWS,AWS CLOUD,INV-2026-12
+2026-12-15,-2800.00,Gusto,GUSTO PAYROLL,PR-1215</pre>
+          </div>
+          <p class="guide-p" style="margin-top: 0.85rem; font-size: 0.86rem; color: var(--text-muted);">
+            Note: TidyData never empties out a transaction description. If a cell contains only a prefix or unreadable edge case, the original trimmed text is kept safely for manual review. If a row has both Debit and Credit populated, TidyData leaves Amount blank and shows a warning.
+          </p>
+        </div>
+      </section>
+
+      <section class="guide-section">
+        <div class="container guide-inner">
+          <h2 class="guide-h2">How to convert a bank CSV in 3 quick steps</h2>
+          <div class="guide-steps">
+            <article class="guide-step">
+              <span class="guide-step-num">1</span>
+              <h3>Drop or paste your CSV</h3>
+              <p>Open TidyData and drop your bank statement file onto the editor — or click <em>Try Bank Statement</em> to inspect the demo first.</p>
+            </article>
+            <article class="guide-step">
+              <span class="guide-step-num">2</span>
+              <h3>Enable bank cleanup</h3>
+              <p>Click <em>Bank CSV → QuickBooks / Xero</em> to strip POS/ACH memo noise, merge Debit + Credit into signed Amount, drop blank/duplicate rows, and standardize dates.</p>
+            </article>
+            <article class="guide-step">
+              <span class="guide-step-num">3</span>
+              <h3>Review diff &amp; export</h3>
+              <p>Verify every change in the <em>What Changed</em> audit tab, then download your ready-to-import QuickBooks CSV, Xero CSV, or standard Excel CSV.</p>
+            </article>
+          </div>
+
+          <div class="guide-callout is-good">
+            <h3>Privacy guarantee: 100% client-side architecture</h3>
+            <p>
+              Bank statements are sensitive financial records. TidyData has no upload endpoint, no backend file storage, and no tracking cookies. Every line is parsed and transformed strictly inside your browser&apos;s local memory. Only cookieless Cloudflare Web Analytics counts anonymous pageviews, and license key checks call Polar.sh.
+            </p>
+          </div>
+
+          <div class="guide-callout is-accent">
+            <h3>Honest launch pricing — $8.99 one-time (no subscription)</h3>
+            <p>
+              Core single-file CSV cleaning, blank/duplicate removal, UTF-8 BOM, accounting negative normalization, and 5 standard exports (CSV, JSON, TSV, Markdown, SQL) stay <strong>free forever</strong>. TidyData Pro is a one-time <strong>$8.99 USD</strong> launch offer (₫225,000 VND, 40% off regular $15) that unlocks one-click QuickBooks/Xero exports, unlimited Transform Pipeline steps, PII redaction, JSON recipe presets, and batch multi-file merging.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide-section guide-section-alt">
+        <div class="container guide-inner">
+          <h2 class="guide-h2">Frequently asked questions</h2>
+          <div class="faq-grid" style="margin-top: 1rem;">
+            <details class="faq-item" open>
+              <summary>Does TidyData upload my bank statement CSV to a server?</summary>
+              <p>No. Parsing, cleaning, memo stripping, and CSV exports run 100% locally in your browser memory. Nothing is sent to a remote server.</p>
+            </details>
+            <details class="faq-item">
+              <summary>How do I convert separate Debit and Credit columns to a single Amount column?</summary>
+              <p>Enable <code>Combine Debit &amp; Credit → signed Amount</code> inside the Bank &amp; Bookkeeping bar. Debits turn negative, credits turn positive, and parentheses like <code>(250.00)</code> become <code>-250.00</code>.</p>
+            </details>
+            <details class="faq-item">
+              <summary>What columns do QuickBooks and Xero require?</summary>
+              <p>QuickBooks accepts <code>Date, Description, Amount</code>. Xero accepts <code>*Date, *Amount, Payee, Description, Reference</code>. TidyData formats headers, dates, and signed values for both.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Is QuickBooks and Xero CSV export free or paid?</summary>
+              <p>Standard cleaning and all 5 base exports are free forever. Dedicated QuickBooks/Xero CSV presets, batch merging, JSON recipes, and PII redaction are included in the one-time $8.99 launch Pro pack (reg. $15).</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide-section">
+        <div class="container guide-inner">
+          <div class="guide-cta-box">
+            <h2>Ready to clean your bank statement locally?</h2>
+            <p>Drop a CSV into TidyData, inspect every modified cell before downloading, and keep sensitive financial records strictly on your own machine.</p>
+            <a href="./#tool" class="btn btn-primary">Launch TidyData Workbench →</a>
+          </div>
+
+          <h2 class="guide-h2" style="margin-top: 2rem;">More private CSV &amp; JSON guides</h2>
+          <div class="guide-related">
+            <a href="./fix-excel-utf8-vietnamese.html" class="guide-related-card">
+              <strong>Fix garbled Excel UTF-8 &amp; Vietnamese text →</strong>
+              <span>Add UTF-8 BOM and keep leading zeros on phone numbers and ZIP codes.</span>
+            </a>
+            <a href="./flatten-json-to-csv.html" class="guide-related-card">
+              <strong>Flatten nested JSON to CSV or SQL →</strong>
+              <span>Convert deeply nested API payloads into spreadsheet columns with zero uploads.</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-inner">
+          <div>
+            <strong>TidyData</strong>
+            <span class="muted"> · 100% client-side CSV &amp; JSON cleaner · </span>
+            <a href="https://tidydata.sangne.com/" class="footer-inline-link">tidydata.sangne.com</a>
+          </div>
+          <div class="footer-links">
+            <a href="./#tool">Tool</a>
+            <a href="./#pricing">Pricing</a>
+            <a href="./#privacy">Privacy</a>
+            <a href="mailto:support@sangne.com">support@sangne.com</a>
+          </div>
+        </div>
+        <div class="footer-meta-row">
+          <nav class="footer-guides" aria-label="Guides">
+            <span class="footer-guides-label">Guides:</span>
+            <a href="./bank-csv-to-quickbooks.html">Bank CSV to QuickBooks &amp; Xero</a>
+            <a href="./fix-excel-utf8-vietnamese.html">Fix Excel UTF-8 &amp; Leading Zeros</a>
+            <a href="./flatten-json-to-csv.html">Flatten Nested JSON to CSV</a>
+          </nav>
+          <p class="footer-crosssell">
+            Sharing a launch link? Check Open Graph &amp; X card previews free with
+            <a href="https://linkpeek.sangne.com/" class="footer-inline-link" target="_blank" rel="noopener noreferrer">LinkPeek →</a>
+          </p>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ab66bfe8107a461e9ffc9e8e28a1e931"}'></script><!-- End Cloudflare Web Analytics -->
+  </body>
+</html>

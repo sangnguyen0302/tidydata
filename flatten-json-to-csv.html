@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flatten Nested JSON to CSV or SQL Online (Free &amp; Private, No Upload) — TidyData</title>
+    <meta
+      name="description"
+      content="Flatten nested JSON arrays and objects into flat CSV, TSV, Markdown, or SQL INSERT statements directly in your browser. Zero uploads, no sign-up, free forever."
+    />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b0d12" />
+    <link rel="canonical" href="https://tidydata.sangne.com/flatten-json-to-csv.html" />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="TidyData" />
+    <meta property="og:url" content="https://tidydata.sangne.com/flatten-json-to-csv.html" />
+    <meta property="og:title" content="Flatten Nested JSON to CSV or SQL — Free, Private, No Upload" />
+    <meta
+      property="og:description"
+      content="Unpack deeply nested JSON objects into clean dot-notation CSV columns or escaped SQL INSERT statements 100% locally in your browser."
+    />
+    <meta property="og:image" content="https://tidydata.sangne.com/assets/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="TidyData — Flatten nested JSON to CSV or SQL locally in your browser. Zero uploads."
+    />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Flatten Nested JSON to CSV or SQL — Free, Private, No Upload" />
+    <meta
+      name="twitter:description"
+      content="Convert nested JSON arrays into flat spreadsheet CSV, TSV, Markdown, or SQL INSERTs in your browser with zero uploads."
+    />
+    <meta name="twitter:image" content="https://tidydata.sangne.com/assets/og-card.png" />
+    <meta
+      name="twitter:image:alt"
+      content="TidyData — Flatten nested JSON to CSV or SQL locally in your browser. Zero uploads."
+    />
+
+    <link rel="stylesheet" href="./src/styles.css" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is my JSON payload uploaded to a server when converting to CSV?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. TidyData runs 100% locally inside your browser memory using pure JavaScript. API exports, user records, and internal logs never leave your machine."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does TidyData flatten nested JSON objects and arrays?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "When Unpack nested JSON into columns is enabled, nested keys are flattened into dot-notation headers such as contact.location.city and subscription.plan. Arrays of primitive values are serialized cleanly so rows remain spreadsheet-ready without losing data."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I export flattened JSON straight to SQL INSERT statements?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. After pasting your JSON, switch the output format tab from Excel CSV to SQL, set your table name, and copy or download properly quote-escaped SQL INSERT statements — free with no sign-up."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I also dedupe rows and normalize headers before exporting?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. TidyData removes duplicate objects and empty rows, trims stray whitespace, optionally normalizes headers to snake_case, camelCase, or Title Case, and exports to CSV, JSON, TSV, Markdown, or SQL."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a href="./" class="brand" aria-label="TidyData home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" width="17" height="17">
+              <path d="M4.5 7h15M4.5 12h10.5M4.5 17h6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+              <circle cx="18" cy="17" r="2.3" fill="#34d399" />
+            </svg>
+          </span>
+          <span class="brand-name">TidyData</span>
+          <span class="brand-pill">Local-only</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="./#tool">Tool</a>
+          <a href="./#features">Features</a>
+          <a href="./#pricing">Pricing</a>
+          <a href="./#privacy">Privacy</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <a href="./#tool" class="btn btn-primary btn-sm">Open Converter</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="guide-hero">
+        <div class="container guide-inner">
+          <nav class="guide-breadcrumb" aria-label="Breadcrumb">
+            <a href="./">TidyData</a>
+            <span aria-hidden="true">/</span>
+            <span>Flatten Nested JSON to CSV</span>
+          </nav>
+          <div class="trust-badge">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            Free forever · Zero uploads · Offline-ready
+          </div>
+          <h1 class="guide-title">Flatten nested JSON to CSV or SQL directly in your browser.</h1>
+          <p class="guide-lead">
+            Most online JSON-to-CSV converters choke on nested objects or require uploading sensitive API responses to someone else&apos;s server. TidyData unpacks nested JSON into clean dot-notation columns, drops duplicates and empty records, and exports Excel-ready CSV, TSV, Markdown, or SQL <code>INSERT</code> statements — 100% locally.
+          </p>
+          <div class="guide-cta-row">
+            <a href="./#tool" class="btn btn-primary">Flatten JSON to CSV Free →</a>
+            <a href="./#privacy" class="btn btn-secondary">Why Zero Uploads Matter</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide-section">
+        <div class="container guide-inner">
+          <h2 class="guide-h2">Why developers &amp; analysts use a local JSON flattener</h2>
+          <ul class="guide-list">
+            <li><strong>Zero data leakage:</strong> Production webhook logs, Stripe objects, and internal API dumps often contain customer emails and IDs. Browser-only execution keeps every byte off third-party servers.</li>
+            <li><strong>Handles uneven nested objects:</strong> Deep keys become clean dot-notation headers (like <code>contact.location.city</code>), and headers are unioned across all records automatically.</li>
+            <li><strong>Built-in cleanup on the way out:</strong> Trim stray spaces, remove empty objects (<code>{}</code>), deduplicate repeated items, and optionally rename headers to <code>snake_case</code> or <code>camelCase</code>.</li>
+            <li><strong>5 free export formats:</strong> Export flat CSV (with optional UTF-8 BOM), pretty/minified JSON, TSV, GitHub-Flavored Markdown tables, or quote-escaped SQL <code>INSERT</code> statements.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="guide-section guide-section-alt">
+        <div class="container guide-inner">
+          <h2 class="guide-h2">Real before &amp; after example</h2>
+          <p class="guide-p">
+            Paste a nested JSON array (or click <em>Nested JSON</em> inside TidyData) to unpack every nested object into clean flat columns and switch between CSV and SQL instantly.
+          </p>
+
+          <div class="guide-compare">
+            <div class="guide-code-card">
+              <div class="guide-code-head">
+                <span class="guide-tag-before">BEFORE — Nested JSON array</span>
+                <span class="muted">3 levels deep + dupe + {}</span>
+              </div>
+              <pre class="guide-pre">[
+  {
+    "userId": "u_01",
+    "Full Name": "  Maya   Patel  ",
+    "contact": {
+      "email": "MAYA.PATEL@example.com",
+      "location": { "city": "  denver ", "state": "CO" }
+    },
+    "subscription": { "plan": "pro", "mrr": "$19.00" }
+  },
+  {},
+  {
+    "userId": "u_02",
+    "Full Name": "Noah Kim",
+    "contact": {
+      "email": "noah.kim@example.com",
+      "location": { "city": "PORTLAND", "state": "OR" }
+    },
+    "subscription": { "plan": "free", "mrr": "$0.00" }
+  }
+]</pre>
+            </div>
+
+            <div class="guide-code-card is-after">
+              <div class="guide-code-head">
+                <span class="guide-tag-after">AFTER — Flattened CSV output</span>
+                <span class="muted">Dot-notation columns, clean</span>
+              </div>
+              <pre class="guide-pre">userId,Full Name,contact.email,contact.location.city,contact.location.state,subscription.plan,subscription.mrr
+u_01,Maya Patel,MAYA.PATEL@example.com,denver,CO,pro,$19.00
+u_02,Noah Kim,noah.kim@example.com,PORTLAND,OR,free,$0.00</pre>
+            </div>
+          </div>
+
+          <div class="guide-code-card is-after" style="margin-top: 0.9rem;">
+            <div class="guide-code-head">
+              <span class="guide-tag-after">OR — SQL INSERT export</span>
+              <span class="muted">Custom table name, safely escaped</span>
+            </div>
+            <pre class="guide-pre">INSERT INTO cleaned_data (userId, Full_Name, contact_email, contact_location_city, contact_location_state, subscription_plan, subscription_mrr) VALUES ('u_01', 'Maya Patel', 'MAYA.PATEL@example.com', 'denver', 'CO', 'pro', '$19.00');
+INSERT INTO cleaned_data (userId, Full_Name, contact_email, contact_location_city, contact_location_state, subscription_plan, subscription_mrr) VALUES ('u_02', 'Noah Kim', 'noah.kim@example.com', 'PORTLAND', 'OR', 'free', '$0.00');</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide-section">
+        <div class="container guide-inner">
+          <h2 class="guide-h2">Convert nested JSON in 3 steps</h2>
+          <div class="guide-steps">
+            <article class="guide-step">
+              <span class="guide-step-num">1</span>
+              <h3>Paste or drop JSON</h3>
+              <p>Paste an API response or drop a <code>.json</code> file into TidyData. Format detection switches to JSON automatically.</p>
+            </article>
+            <article class="guide-step">
+              <span class="guide-step-num">2</span>
+              <h3>Keep flatten enabled</h3>
+              <p>Leave <em>Unpack nested JSON into columns</em> checked, and optionally choose <code>snake_case</code> headers or date/currency normalization.</p>
+            </article>
+            <article class="guide-step">
+              <span class="guide-step-num">3</span>
+              <h3>Copy or download</h3>
+              <p>Preview in the interactive table, inspect <em>Health Check</em> warnings, and export CSV, TSV, Markdown, or SQL <code>INSERT</code> statements.</p>
+            </article>
+          </div>
+
+          <div class="guide-callout is-good">
+            <h3>Private by architecture — zero uploads, zero dependencies</h3>
+            <p>
+              TidyData runs as static HTML, CSS, and pure ES modules. Once the tab loads, it works completely offline — you can disconnect from Wi-Fi and still flatten JSON arrays into CSV or SQL. JSON flattening and all 5 standard export formats are <strong>free forever</strong>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide-section guide-section-alt">
+        <div class="container guide-inner">
+          <h2 class="guide-h2">Frequently asked questions</h2>
+          <div class="faq-grid" style="margin-top: 1rem;">
+            <details class="faq-item" open>
+              <summary>Is my JSON payload uploaded to a server?</summary>
+              <p>No. Everything runs 100% locally in your browser memory. TidyData has no upload endpoint and never stores your data.</p>
+            </details>
+            <details class="faq-item">
+              <summary>How does TidyData flatten nested JSON objects?</summary>
+              <p>Nested keys become dot-notation column headers like <code>contact.location.city</code> and <code>subscription.plan</code>. Headers are unioned automatically across uneven objects.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Can I export flattened JSON directly to SQL INSERT statements?</summary>
+              <p>Yes. Click the <code>SQL</code> export tab, enter your table name, and copy or download quote-escaped <code>INSERT INTO</code> statements — free with no login.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Can I dedupe objects and change header casing?</summary>
+              <p>Yes. TidyData removes empty objects and duplicate rows, trims whitespace, and supports <code>snake_case</code>, <code>camelCase</code>, and <code>Title Case</code> headers.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide-section">
+        <div class="container guide-inner">
+          <div class="guide-cta-box">
+            <h2>Try the private JSON-to-CSV converter now</h2>
+            <p>Flatten nested JSON objects, deduplicate records, and export Excel CSV or SQL INSERTs without uploading a single byte.</p>
+            <a href="./#tool" class="btn btn-primary">Open TidyData Workbench →</a>
+          </div>
+
+          <h2 class="guide-h2" style="margin-top: 2rem;">More private CSV &amp; JSON guides</h2>
+          <div class="guide-related">
+            <a href="./bank-csv-to-quickbooks.html" class="guide-related-card">
+              <strong>Bank CSV to QuickBooks &amp; Xero →</strong>
+              <span>Clean POS/ACH memo noise and merge Debit &amp; Credit into signed Amount.</span>
+            </a>
+            <a href="./fix-excel-utf8-vietnamese.html" class="guide-related-card">
+              <strong>Fix garbled Excel UTF-8 &amp; Vietnamese text →</strong>
+              <span>Add UTF-8 BOM and keep leading zeros on phone numbers and ZIP codes.</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-inner">
+          <div>
+            <strong>TidyData</strong>
+            <span class="muted"> · 100% client-side CSV &amp; JSON cleaner · </span>
+            <a href="https://tidydata.sangne.com/" class="footer-inline-link">tidydata.sangne.com</a>
+          </div>
+          <div class="footer-links">
+            <a href="./#tool">Tool</a>
+            <a href="./#pricing">Pricing</a>
+            <a href="./#privacy">Privacy</a>
+            <a href="mailto:support@sangne.com">support@sangne.com</a>
+          </div>
+        </div>
+        <div class="footer-meta-row">
+          <nav class="footer-guides" aria-label="Guides">
+            <span class="footer-guides-label">Guides:</span>
+            <a href="./bank-csv-to-quickbooks.html">Bank CSV to QuickBooks &amp; Xero</a>
+            <a href="./fix-excel-utf8-vietnamese.html">Fix Excel UTF-8 &amp; Leading Zeros</a>
+            <a href="./flatten-json-to-csv.html">Flatten Nested JSON to CSV</a>
+          </nav>
+          <p class="footer-crosssell">
+            Sharing a launch link? Check Open Graph &amp; X card previews free with
+            <a href="https://linkpeek.sangne.com/" class="footer-inline-link" target="_blank" rel="noopener noreferrer">LinkPeek →</a>
+          </p>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ab66bfe8107a461e9ffc9e8e28a1e931"}'></script><!-- End Cloudflare Web Analytics -->
+  </body>
+</html>

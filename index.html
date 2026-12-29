@@ -61,7 +61,7 @@
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
             </svg>
           </button>
-          <a href="#pricing" class="btn btn-primary btn-sm" id="topbar-pro-cta">Unlock Pro — $15</a>
+          <a href="#pricing" class="btn btn-primary btn-sm" id="topbar-pro-cta">Unlock Pro — $8.99</a>
         </div>
       </div>
     </header>
@@ -81,9 +81,10 @@
 
           <div class="instant-bar" role="group" aria-label="Quick start actions">
             <span class="instant-hint">Start in 1 click:</span>
-            <button type="button" class="btn btn-primary btn-sm" id="hero-finance-btn">Try Messy Finance</button>
-            <button type="button" class="btn btn-soft btn-sm" id="hero-csv-btn">Try Messy CSV</button>
-            <button type="button" class="btn btn-soft btn-sm" id="hero-json-btn">Try Nested JSON</button>
+            <button type="button" class="btn btn-primary btn-sm" id="hero-bank-btn">Try Bank Statement</button>
+            <button type="button" class="btn btn-soft btn-sm" id="hero-finance-btn">Messy Finance</button>
+            <button type="button" class="btn btn-soft btn-sm" id="hero-csv-btn">Messy CSV</button>
+            <button type="button" class="btn btn-soft btn-sm" id="hero-json-btn">Nested JSON</button>
             <label class="btn btn-secondary btn-sm file-picker-label">
               Drop / Choose File
               <input type="file" id="hero-file-input" accept=".csv,.tsv,.json,.txt,text/csv,text/tab-separated-values,application/json,text/plain" hidden />
@@ -105,7 +106,7 @@
             </li>
             <li>
               <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>
-              One-time <span id="hero-price">$15</span> Pro
+              One-time <span id="hero-price">$8.99</span> Pro (40% off)
             </li>
           </ul>
         </div>
@@ -118,6 +119,9 @@
           <div class="goal-bar" role="group" aria-label="What do you want to fix today?">
             <span class="goal-bar-label">What do you want to fix today?</span>
             <div class="goal-pills">
+              <button type="button" class="goal-pill goal-pill-featured" id="goal-bank-btn" title="Cleans POS DEBIT/ACH/card noise, merges Debit + Credit into signed Amount, fixes (250) to -250, normalizes dates, and exports QuickBooks/Xero CSV.">
+                Bank CSV → QuickBooks / Xero
+              </button>
               <button type="button" class="goal-pill" id="goal-excel-btn" title="Turns on UTF-8 BOM for Vietnamese/accented text, keeps leading zeros in phones/ZIPs, and drops blank rows.">
                 Fix for Excel
               </button>
@@ -160,6 +164,7 @@
 
               <div class="sample-bar">
                 <span class="sample-label">Load:</span>
+                <button type="button" class="btn btn-soft btn-xs" id="sample-bank-btn">Bank Statement</button>
                 <button type="button" class="btn btn-soft btn-xs" id="sample-finance-btn">Messy Finance</button>
                 <button type="button" class="btn btn-soft btn-xs" id="sample-csv-btn">Messy CSV</button>
                 <button type="button" class="btn btn-soft btn-xs" id="sample-json-btn">Nested JSON</button>
@@ -229,6 +234,8 @@
               <div class="output-toolbar">
                 <div class="format-tabs" role="group" aria-label="Export format">
                   <button type="button" class="format-tab is-active" data-format="csv" title="Spreadsheet-friendly CSV export">Excel CSV</button>
+                  <button type="button" class="format-tab format-tab-finance" data-format="quickbooks" title="Ready to import into QuickBooks (Date, Description, Amount)">QuickBooks CSV</button>
+                  <button type="button" class="format-tab format-tab-finance" data-format="xero" title="Ready to import into Xero (*Date, *Amount, Payee, Description, Reference)">Xero CSV</button>
                   <button type="button" class="format-tab" data-format="json" title="Developer JSON array export">JSON</button>
                   <button type="button" class="format-tab" data-format="tsv" title="Tab-separated values for Sheets/Excel paste">TSV</button>
                   <button type="button" class="format-tab" data-format="markdown" title="Markdown table for Notion, GitHub, or docs">Markdown</button>
@@ -503,6 +510,22 @@
                 </div>
               </div>
             </div>
+
+            <div class="finance-bar" role="group" aria-label="Bookkeeping and bank CSV cleanup">
+              <span class="finance-bar-label">Bank &amp; Bookkeeping:</span>
+              <label class="toggle-row finance-toggle" title="Removes noisy bank prefixes (POS DEBIT, ACH CREDIT, CHECKCARD, SQ *, PAYPAL *) and trailing card/ref numbers (XXXX1234, #12345). Never empties a description.">
+                <input type="checkbox" id="opt-clean-bank-memo" />
+                <span>Clean bank memo noise (POS/ACH/card #)</span>
+              </label>
+              <label class="toggle-row finance-toggle" title="Merges separate Debit and Credit columns into one signed Amount column (-debit, +credit). Handles (250.00) and currency symbols.">
+                <input type="checkbox" id="opt-merge-debit-credit" />
+                <span>Combine Debit &amp; Credit → signed Amount</span>
+              </label>
+              <label class="toggle-row finance-toggle" title="Splits one signed Amount column into positive Debit and Credit columns for bookkeeping review.">
+                <input type="checkbox" id="opt-split-signed-amount" />
+                <span>Split signed Amount → Debit &amp; Credit</span>
+              </label>
+            </div>
           </div>
 
           <!-- Collapsible Transform Pipeline Drawer -->
@@ -635,17 +658,17 @@
             </div>
 
             <div class="price-card price-card-pro">
-              <div class="price-badge-top">One-Time · Polar.sh</div>
+              <div class="price-badge-top" id="pro-discount-badge">Launch Offer · 40% Off</div>
               <div class="price-tier">Pro Pack</div>
-              <div class="price-amount"><span id="pro-price">$15</span> <span class="price-term" id="pro-term">one-time</span></div>
-              <p class="muted">Lifetime unlock for repeatable data workflows — saves hours every week without subscriptions.</p>
+              <div class="price-amount"><s class="price-regular" id="pro-regular-price">$15</s> <span id="pro-price">$8.99</span> <span class="price-term" id="pro-term">one-time</span></div>
+              <p class="muted">Save 40% off regular $15 — built for bookkeepers, ops teams &amp; founders turning messy bank/CSV exports into clean ledgers.</p>
               <ul class="price-list">
                 <li>Everything in Free</li>
+                <li><strong>QuickBooks &amp; Xero CSV</strong> ready-to-import exports</li>
+                <li><strong>Bank memo cleanup</strong> (POS/ACH/card #) + Debit/Credit merge</li>
                 <li><strong>Unlimited</strong> chained Transform Pipeline steps</li>
                 <li><strong>PII Redaction</strong> (emails, phones, card-like digits)</li>
-                <li><strong>Reusable Recipes:</strong> Save, Export &amp; Import JSON</li>
-                <li><strong>Batch Multi-File</strong> clean &amp; merge + schema mismatch alerts</li>
-                <li>Commercial / team-use license note</li>
+                <li><strong>Reusable Recipes</strong> (Save / Export / Import JSON) + <strong>Batch Merge</strong></li>
               </ul>
               <a
                 href="https://buy.polar.sh/polar_cl_tbIF8KKZIw86kM14m7xs5BdcsrppeLPKhoEfm3AB0Nr"
@@ -654,10 +677,10 @@
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Get Pro — $15 one-time
+                Get Pro — $8.99 one-time
               </a>
               <p class="price-footnote" id="checkout-status-note">
-                Opens on Polar.sh · $15 USD / ₫375,000 VND
+                Opens on Polar.sh · $8.99 USD / ₫225,000 VND (Launch price, reg. $15)
               </p>
               <button type="button" class="btn btn-ghost btn-xs price-license-link" id="open-license-modal-btn">
                 Already have a license key? Activate
@@ -682,8 +705,8 @@
                 <p>TidyData only coerces pure numeric/currency cells such as <code>(1,250.00)</code> or <code>($250)</code>. Mixed text notes and impossible dates like <code>2026-13-45</code> stay completely untouched.</p>
               </details>
               <details class="faq-item">
-                <summary>How does the $15 one-time Pro license work?</summary>
-                <p>You pay once on Polar.sh (no subscription) and receive a <code>TIDY-...</code> license key. Activate it right inside this app to unlock unlimited pipeline chains, PII redaction, JSON recipe import/export, and batch multi-file merging.</p>
+                <summary>How does the $8.99 launch license work?</summary>
+                <p>You pay once on Polar.sh ($8.99 USD / ₫225,000 VND launch price — 40% off regular $15, no subscription) and receive a <code>TIDY-...</code> license key. Activate it right inside this app to unlock unlimited pipeline chains, PII redaction, JSON recipe import/export, and batch multi-file merging alongside QuickBooks/Xero workflows.</p>
               </details>
             </div>
           </div>
@@ -776,7 +799,7 @@
         <div class="modal-callout" id="modal-checkout-status">
           <strong>Checkout opens on Polar.sh</strong>
           <p>
-            Continue to Polar.sh to complete your one-time purchase ($15 USD / ₫375,000 VND) and receive your <code>TIDY-...</code> license key.
+            Continue to Polar.sh to complete your one-time purchase ($8.99 USD / ₫225,000 VND launch price, 40% off regular $15) and receive your <code>TIDY-...</code> license key.
           </p>
         </div>
 
@@ -817,7 +840,7 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            Buy Pro ($15) on Polar.sh
+            Buy Pro ($8.99) on Polar.sh
           </a>
           <button type="button" class="btn btn-secondary" id="modal-close-btn">Keep Using Free Tool</button>
         </div>

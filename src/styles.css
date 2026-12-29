@@ -1278,6 +1278,15 @@ html[data-theme="light"] .data-table tbody tr:nth-child(even) td:not(.row-num) {
   margin-bottom: 0.45rem;
 }
 
+.price-regular {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text-faint);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  margin-right: 0.25rem;
+}
+
 .price-term {
   font-family: var(--font-sans);
   font-size: 0.9rem;
@@ -1831,6 +1840,52 @@ html[data-theme="light"] .data-table tbody tr:nth-child(even) td:not(.row-num) {
   background: var(--accent-soft);
   border-color: var(--accent-border);
   color: var(--accent-text);
+}
+
+.goal-pill-featured {
+  border-color: var(--good-border);
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.goal-pill-featured:hover {
+  background: color-mix(in srgb, var(--good-solid) 20%, transparent);
+  border-color: var(--good-solid);
+  color: var(--good);
+}
+
+.format-tab-finance {
+  border-color: var(--good-border);
+}
+
+.format-tab-finance.is-active {
+  background: var(--good-soft);
+  border-color: var(--good-border);
+  color: var(--good);
+}
+
+/* Bookkeeping / Bank CSV compact bar inside Cleaning Dock */
+.finance-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem 1.15rem;
+  padding: 0.65rem 1rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface-elevated);
+}
+
+.finance-bar-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--good);
+  white-space: nowrap;
+}
+
+.finance-toggle {
+  align-items: center;
 }
 
 /* Smart Auto-Detect Banner */

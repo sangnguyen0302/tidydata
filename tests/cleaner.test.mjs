@@ -274,7 +274,9 @@ test('built-in samples and Polar.sh checkout config are clean and honest', () =>
   assert.equal(jsonRes.stats.emptyRowsRemoved, 1);
   assert.equal(jsonRes.stats.duplicatesRemoved, 1);
 
-  assert.equal(CONFIG.PRO_PRICE_LABEL, '$15');
+  assert.equal(CONFIG.PRO_REGULAR_PRICE_LABEL, '$15');
+  assert.equal(CONFIG.PRO_PRICE_LABEL, '$8.99');
+  assert.equal(CONFIG.PRO_DISCOUNT_BADGE, 'Launch Offer · 40% Off');
   assert.equal(
     CONFIG.POLAR_CHECKOUT_URL,
     'https://buy.polar.sh/polar_cl_tbIF8KKZIw86kM14m7xs5BdcsrppeLPKhoEfm3AB0Nr'
@@ -311,7 +313,7 @@ test('v2 accounting negatives, currencies (including VND), and mixed-text safety
   assert.equal(extractNumericString('(1,250.00)'), '-1250.00');
   assert.equal(extractNumericString('($250)'), '-250');
   assert.equal(extractNumericString('$1,250.50'), '1250.50');
-  assert.equal(extractNumericString('₫375,000'), '375000');
+  assert.equal(extractNumericString('₫225,000'), '225000');
   assert.equal(extractNumericString('€99.50'), '99.50');
   assert.equal(extractNumericString('pending (250)'), 'pending (250)');
   assert.equal(extractNumericString('ref (12)'), 'ref (12)');
@@ -341,7 +343,7 @@ test('v2 cell-level changeLog tracks edits, dropped rows, and caps cleanly on la
   assert.equal(res.stats.duplicatesRemoved, 1);
   assert.ok(res.changeLog.totalCellChanges > 0);
   assert.ok(res.changeLog.cells.some((c) => c.after === '-1250.00' && c.reason.includes('accounting neg')));
-  assert.ok(res.changeLog.cells.some((c) => c.after === '375000'));
+  assert.ok(res.changeLog.cells.some((c) => c.after === '225000'));
   // Ensure prose note "pending (250)" is preserved untouched
   assert.ok(res.rows.some((r) => r.includes('pending (250)')));
   // Ensure impossible date "2026-13-45" is preserved untouched

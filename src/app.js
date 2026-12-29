@@ -14,28 +14,45 @@ import {
   parseRecipeJson,
 } from './pipeline.js';
 import {
+  cleanBankDescription,
+  detectBookkeepingColumns,
+  exportQuickBooksCsv,
+  exportXeroCsv,
+  hasBankMemoNoise,
+  mergeDebitCredit,
+  splitSignedAmount,
+} from './finance.js';
+import {
   clearStoredLicense,
   loadStoredLicense,
   maskLicenseKey,
   saveStoredLicense,
   validateLicenseKey,
 } from './license.js';
-import { SAMPLE_CSV, SAMPLE_FINANCE_CSV, SAMPLE_JSON } from './samples.js';
+import { SAMPLE_BANK_CSV, SAMPLE_CSV, SAMPLE_FINANCE_CSV, SAMPLE_JSON } from './samples.js';
 
 const THEME_STORAGE_KEY = 'tidydata_theme';
 const PRESETS_STORAGE_KEY = 'tidydata_presets';
 
 const FORMAT_META = {
-  csv: { label: 'CSV', ext: 'csv', mime: 'text/csv;charset=utf-8' },
-  json: { label: 'JSON', ext: 'json', mime: 'application/json;charset=utf-8' },
-  tsv: { label: 'TSV', ext: 'tsv', mime: 'text/tab-separated-values;charset=utf-8' },
-  markdown: { label: 'Markdown', ext: 'md', mime: 'text/markdown;charset=utf-8' },
-  sql: { label: 'SQL', ext: 'sql', mime: 'application/sql;charset=utf-8' },
+  csv: { label: 'CSV', ext: 'csv', suffix: 'clean', mime: 'text/csv;charset=utf-8' },
+  quickbooks: { label: 'QuickBooks CSV', ext: 'csv', suffix: 'quickbooks', mime: 'text/csv;charset=utf-8' },
+  xero: { label: 'Xero CSV', ext: 'csv', suffix: 'xero', mime: 'text/csv;charset=utf-8' },
+  json: { label: 'JSON', ext: 'json', suffix: 'clean', mime: 'application/json;charset=utf-8' },
+  tsv: { label: 'TSV', ext: 'tsv', suffix: 'clean', mime: 'text/tab-separated-values;charset=utf-8' },
+  markdown: { label: 'Markdown', ext: 'md', suffix: 'clean', mime: 'text/markdown;charset=utf-8' },
+  sql: { label: 'SQL', ext: 'sql', suffix: 'clean', mime: 'application/sql;charset=utf-8' },
 };
 
 const state = {
   rawInput: '',
-  options: { ...DEFAULT_OPTIONS, normalizeDates: 'off' },
+  options: {
+    ...DEFAULT_OPTIONS,
+    normalizeDates: 'off',
+    cleanBankMemo: false,
+    mergeDebitCredit: false,
+    splitSignedAmount: false,
+  },
   pipeline: [],
   outputFormat: 'csv',
   outputView: 'table', // 'table' | 'profile' | 'changes' | 'raw'
@@ -57,6 +74,8 @@ const els = {
   footerBrand: document.getElementById('footer-brand'),
   footerVersion: document.getElementById('footer-version'),
   heroPrice: document.getElementById('hero-price'),
+  proDiscountBadge: document.getElementById('pro-discount-badge'),
+  proRegularPrice: document.getElementById('pro-regular-price'),
   proPrice: document.getElementById('pro-price'),
   proTerm: document.getElementById('pro-term'),
   proCheckoutBtn: document.getElementById('pro-checkout-btn'),
@@ -64,10 +83,12 @@ const els = {
 
   themeToggle: document.getElementById('theme-toggle'),
   topbarProCta: document.getElementById('topbar-pro-cta'),
+  heroBankBtn: document.getElementById('hero-bank-btn'),
   heroFinanceBtn: document.getElementById('hero-finance-btn'),
   heroCsvBtn: document.getElementById('hero-csv-btn'),
   heroJsonBtn: document.getElementById('hero-json-btn'),
   heroFileInput: document.getElementById('hero-file-input'),
+  goalBankBtn: document.getElementById('goal-bank-btn'),
   goalExcelBtn: document.getElementById('goal-excel-btn'),
   goalContactsBtn: document.getElementById('goal-contacts-btn'),
   goalMoneyBtn: document.getElementById('goal-money-btn'),
@@ -88,6 +109,7 @@ const els = {
   dataInput: document.getElementById('data-input'),
   dropzone: document.getElementById('dropzone'),
   fileInput: document.getElementById('file-input'),
+  sampleBankBtn: document.getElementById('sample-bank-btn'),
   sampleFinanceBtn: document.getElementById('sample-finance-btn'),
   sampleCsvBtn: document.getElementById('sample-csv-btn'),
   sampleJsonBtn: document.getElementById('sample-json-btn'),
@@ -118,6 +140,9 @@ const els = {
   normalizeDatesScopeRow: document.getElementById('normalize-dates-scope-row'),
   optIncludeBom: document.getElementById('opt-include-bom'),
   optExcelSafeIds: document.getElementById('opt-excel-safe-ids'),
+  optCleanBankMemo: document.getElementById('opt-clean-bank-memo'),
+  optMergeDebitCredit: document.getElementById('opt-merge-debit-credit'),
+  optSplitSignedAmount: document.getElementById('opt-split-signed-amount'),
 
   statRows: document.getElementById('stat-rows'),
   statDupes: document.getElementById('stat-dupes'),
@@ -252,6 +277,12 @@ function initConfigUI() {
   els.footerVersion.textContent = CONFIG.VERSION;
   if (els.heroPrice) els.heroPrice.textContent = CONFIG.PRO_PRICE_LABEL;
   if (els.topbarProCta) els.topbarProCta.textContent = `Unlock Pro — ${CONFIG.PRO_PRICE_LABEL}`;
+  if (els.proDiscountBadge && CONFIG.PRO_DISCOUNT_BADGE) {
+    els.proDiscountBadge.textContent = CONFIG.PRO_DISCOUNT_BADGE;
+  }
+  if (els.proRegularPrice && CONFIG.PRO_REGULAR_PRICE_LABEL) {
+    els.proRegularPrice.textContent = CONFIG.PRO_REGULAR_PRICE_LABEL;
+  }
   els.proPrice.textContent = CONFIG.PRO_PRICE_LABEL;
   els.proTerm.textContent = CONFIG.PRO_PRICE_TERM;
   els.footerSiteLink.href = CONFIG.SITE_URL;
@@ -266,7 +297,7 @@ function initConfigUI() {
     els.proCheckoutBtn.target = '_blank';
     els.proCheckoutBtn.rel = 'noopener noreferrer';
     els.proCheckoutBtn.textContent = `Get Pro — ${CONFIG.PRO_PRICE_LABEL} ${CONFIG.PRO_PRICE_TERM}`;
-    els.checkoutStatusNote.textContent = `Opens on Polar.sh · ${priceNote.replace(/\s+one-time$/i, '')}`;
+    els.checkoutStatusNote.textContent = `Opens on Polar.sh · ${priceNote}`;
 
     els.modalCheckoutLink.href = CONFIG.POLAR_CHECKOUT_URL;
     els.modalCheckoutLink.target = '_blank';
@@ -341,10 +372,10 @@ function updatePipelineBadge() {
 function openProModal(featureName) {
   if (featureName) {
     els.modalFeatureNote.textContent =
-      `"${featureName}" is part of the Pro Pack ($15 one-time). Core cleaning, Profile, Changes diff, all 5 exports, and 2 pipeline steps stay free.`;
+      `"${featureName}" is part of the Pro Pack (${CONFIG.PRO_PRICE_LABEL} one-time launch price, 40% off regular ${CONFIG.PRO_REGULAR_PRICE_LABEL}). Core cleaning, Health Check, What Changed, exports, and 2 pipeline steps stay free.`;
   } else {
     els.modalFeatureNote.textContent =
-      'Unlock unlimited Transform Pipeline rules, PII Redaction, JSON recipe import/export, and Batch multi-file merging with a one-time license.';
+      'Unlock unlimited Transform Pipeline rules, PII Redaction, JSON recipe import/export, and Batch multi-file merging alongside QuickBooks/Xero workflows with a one-time license.';
   }
   if (typeof els.proModal.showModal === 'function') {
     els.proModal.showModal();
@@ -666,6 +697,9 @@ function syncControlsFromState() {
   els.normalizeDatesScopeRow.hidden = dateMode === 'off';
   els.optIncludeBom.checked = o.includeBom !== false;
   els.optExcelSafeIds.checked = Boolean(o.excelSafeIds);
+  els.optCleanBankMemo.checked = Boolean(o.cleanBankMemo);
+  els.optMergeDebitCredit.checked = Boolean(o.mergeDebitCredit);
+  els.optSplitSignedAmount.checked = Boolean(o.splitSignedAmount);
   els.optDedupeKey.disabled = !o.deduplicate;
 }
 
@@ -689,6 +723,9 @@ function readOptionsFromControls() {
   state.options.normalizeDatesTarget = els.optNormalizeDatesTarget.value;
   state.options.includeBom = els.optIncludeBom.checked;
   state.options.excelSafeIds = els.optExcelSafeIds.checked;
+  state.options.cleanBankMemo = els.optCleanBankMemo.checked;
+  state.options.mergeDebitCredit = els.optMergeDebitCredit.checked;
+  state.options.splitSignedAmount = els.optSplitSignedAmount.checked;
 
   els.cleanNumbersScopeRow.hidden = !state.options.cleanNumbers;
   els.normalizeDatesScopeRow.hidden = state.options.normalizeDates === 'off';
@@ -1271,14 +1308,45 @@ function renderChangesView(dataset, pipelineRes) {
   }
 }
 
+function formatDatasetByChoice(dataset, formatChoice) {
+  const dateMode =
+    resolveDateMode(state.options.normalizeDates) === 'off'
+      ? 'iso-mdy'
+      : state.options.normalizeDates;
+  if (formatChoice === 'quickbooks') {
+    return exportQuickBooksCsv(dataset.headers, dataset.rows, {
+      dateMode,
+      cleanDescriptions: true,
+      includeBom: state.options.includeBom,
+    });
+  }
+  if (formatChoice === 'xero') {
+    return exportXeroCsv(dataset.headers, dataset.rows, {
+      dateMode,
+      cleanDescriptions: true,
+      includeBom: state.options.includeBom,
+    });
+  }
+  return formatOutput(dataset, formatChoice, {
+    jsonPretty: state.jsonPretty,
+    sqlTableName: state.sqlTableName,
+    includeBom: state.options.includeBom,
+    excelSafeIds: state.options.excelSafeIds,
+  });
+}
+
 function updateOutputView() {
   const hasData = Boolean(state.lastDataset && state.lastDataset.headers.length > 0);
   const meta = FORMAT_META[state.outputFormat];
+  const isCsvLike =
+    state.outputFormat === 'csv' ||
+    state.outputFormat === 'quickbooks' ||
+    state.outputFormat === 'xero';
 
   els.copyBtn.disabled = !hasData;
   els.downloadBtn.disabled = !hasData;
 
-  els.csvBomOpt.hidden = state.outputFormat !== 'csv';
+  els.csvBomOpt.hidden = !isCsvLike;
   els.csvExcelIdsOpt.hidden = state.outputFormat !== 'csv';
   els.jsonPrettyOpt.hidden = state.outputFormat !== 'json';
   els.sqlTableOpt.hidden = state.outputFormat !== 'sql';
@@ -1311,23 +1379,18 @@ function updateOutputView() {
     return;
   }
 
-  state.lastOutput = formatOutput(state.lastDataset, state.outputFormat, {
-    jsonPretty: state.jsonPretty,
-    sqlTableName: state.sqlTableName,
-    includeBom: state.options.includeBom,
-    excelSafeIds: state.options.excelSafeIds,
-  });
+  state.lastOutput = formatDatasetByChoice(state.lastDataset, state.outputFormat);
 
   const baseName = state.loadedFileName
     ? state.loadedFileName.replace(/\.[^.]+$/, '')
     : 'tidydata';
-  const fileName = `${baseName}-clean.${meta.ext}`;
+  const fileName = `${baseName}-${meta.suffix || 'clean'}.${meta.ext}`;
   const outBytes =
     typeof TextEncoder !== 'undefined'
       ? new TextEncoder().encode(state.lastOutput).length
       : state.lastOutput.length;
 
-  els.downloadBtn.textContent = `Download ${meta.ext.toUpperCase()} (${formatBytes(outBytes)})`;
+  els.downloadBtn.textContent = `Download ${meta.label} (${formatBytes(outBytes)})`;
   els.downloadBtn.title = `Save ${fileName}`;
   els.rawOutput.value = state.lastOutput;
   els.outputSizeMeta.textContent = `${fileName} · ${state.lastOutput.length.toLocaleString()} chars`;
@@ -1347,9 +1410,47 @@ function processInput() {
     let finalRows = cleaned.rows;
     let pipeRes = null;
     const allWarnings = [...cleaned.warnings];
+    const extraChanges = [];
 
-    if (state.pipeline.length > 0 && cleaned.headers.length > 0) {
-      pipeRes = applyPipeline(cleaned.headers, cleaned.rows, state.pipeline, {
+    if (state.options.cleanBankMemo && finalHeaders.length > 0) {
+      const cols = detectBookkeepingColumns(finalHeaders);
+      const targetIdx = cols.description >= 0 ? cols.description : cols.payee;
+      if (targetIdx >= 0) {
+        finalRows = finalRows.map((row, rIdx) => {
+          const next = [...row];
+          const orig = String(next[targetIdx] ?? '');
+          const clean = cleanBankDescription(orig);
+          if (clean !== orig) {
+            next[targetIdx] = clean;
+            extraChanges.push({
+              row: rIdx + 1,
+              col: finalHeaders[targetIdx],
+              before: orig,
+              after: clean,
+              reason: 'bank memo cleanup',
+            });
+          }
+          return next;
+        });
+      }
+    }
+
+    if (state.options.mergeDebitCredit && finalHeaders.length > 0) {
+      const merged = mergeDebitCredit(finalHeaders, finalRows);
+      finalHeaders = merged.headers;
+      finalRows = merged.rows;
+      allWarnings.push(...merged.warnings);
+      extraChanges.push(...merged.changes);
+    } else if (state.options.splitSignedAmount && finalHeaders.length > 0) {
+      const split = splitSignedAmount(finalHeaders, finalRows);
+      finalHeaders = split.headers;
+      finalRows = split.rows;
+      allWarnings.push(...split.warnings);
+      extraChanges.push(...split.changes);
+    }
+
+    if (state.pipeline.length > 0 && finalHeaders.length > 0) {
+      pipeRes = applyPipeline(finalHeaders, finalRows, state.pipeline, {
         allowPro: isProActive(),
       });
       finalHeaders = pipeRes.headers;
@@ -1357,11 +1458,17 @@ function processInput() {
       allWarnings.push(...pipeRes.warnings);
     }
 
+    const combinedPipeRes = {
+      rowsRemoved: pipeRes?.rowsRemoved ?? 0,
+      totalCellChanges: (pipeRes?.totalCellChanges ?? 0) + extraChanges.length,
+      cellChanges: [...extraChanges, ...(pipeRes?.cellChanges ?? [])].slice(0, 200),
+    };
+
     const mergedStats = {
       ...cleaned.stats,
       rowsAfter: finalRows.length,
       columnsCount: finalHeaders.length,
-      cellsCleaned: cleaned.stats.cellsCleaned + (pipeRes?.totalCellChanges ?? 0),
+      cellsCleaned: cleaned.stats.cellsCleaned + combinedPipeRes.totalCellChanges,
     };
 
     const finalDataset = {
@@ -1372,7 +1479,7 @@ function processInput() {
     };
 
     state.lastDataset = finalDataset;
-    state.lastPipelineResult = pipeRes;
+    state.lastPipelineResult = combinedPipeRes;
     state.lastProfile = finalHeaders.length ? profileDataset(finalHeaders, finalRows) : null;
 
     showError('');
@@ -1483,7 +1590,7 @@ function downloadOutput() {
   const baseName = state.loadedFileName
     ? state.loadedFileName.replace(/\.[^.]+$/, '')
     : 'tidydata';
-  const fileName = `${baseName}-clean.${meta.ext}`;
+  const fileName = `${baseName}-${meta.suffix || 'clean'}.${meta.ext}`;
   downloadBlob(state.lastOutput, fileName, meta.mime);
   showToast(`Downloaded ${fileName}`);
 }
@@ -1519,6 +1626,19 @@ function updateSmartDetectBanner(cleaned, profile) {
   if (s.accountingNegTotal > 0 && !(state.options.cleanNumbers || state.options.normalizeAccountingNumbers)) {
     fixNeeded.push(`${s.accountingNegTotal} money value${s.accountingNegTotal === 1 ? '' : 's'} like (1,250.00)`);
   }
+
+  const bkCols = detectBookkeepingColumns(cleaned.headers);
+  const descIdx = bkCols.description >= 0 ? bkCols.description : bkCols.payee;
+  const noisyMemoCount =
+    descIdx >= 0
+      ? cleaned.rows.filter((r) => hasBankMemoNoise(r[descIdx])).length
+      : 0;
+  if (noisyMemoCount > 0 && !state.options.cleanBankMemo) {
+    fixNeeded.push(`${noisyMemoCount} bank memo line${noisyMemoCount === 1 ? '' : 's'} with POS/ACH/card noise`);
+  }
+  if (bkCols.debit >= 0 && bkCols.credit >= 0 && !state.options.mergeDebitCredit) {
+    fixNeeded.push('separate Debit & Credit columns ready to combine');
+  }
   if (s.invalidEmailTotal > 0) {
     parts.push(`${s.invalidEmailTotal} malformed email${s.invalidEmailTotal === 1 ? '' : 's'} to review`);
   }
@@ -1538,7 +1658,7 @@ function updateSmartDetectBanner(cleaned, profile) {
 }
 
 function setActiveGoal(btn) {
-  [els.goalExcelBtn, els.goalContactsBtn, els.goalMoneyBtn, els.goalAiSafeBtn].forEach((b) => {
+  [els.goalBankBtn, els.goalExcelBtn, els.goalContactsBtn, els.goalMoneyBtn, els.goalAiSafeBtn].forEach((b) => {
     if (b) b.classList.toggle('is-active', b === btn);
   });
 }
@@ -1561,6 +1681,9 @@ function bindEvents() {
     scheduleProcess();
   });
 
+  els.sampleBankBtn.addEventListener('click', () =>
+    loadSample('Messy Bank Statement sample', 'bank_statement_messy.csv', SAMPLE_BANK_CSV)
+  );
   els.sampleFinanceBtn.addEventListener('click', () =>
     loadSample('Messy Finance & Contacts sample', 'finance_contacts_messy.csv', SAMPLE_FINANCE_CSV)
   );
@@ -1569,6 +1692,9 @@ function bindEvents() {
   );
   els.sampleJsonBtn.addEventListener('click', () =>
     loadSample('nested JSON sample', 'users_nested.json', SAMPLE_JSON)
+  );
+  els.heroBankBtn.addEventListener('click', () =>
+    loadSample('Messy Bank Statement sample', 'bank_statement_messy.csv', SAMPLE_BANK_CSV, true)
   );
   els.heroFinanceBtn.addEventListener('click', () =>
     loadSample('Messy Finance & Contacts sample', 'finance_contacts_messy.csv', SAMPLE_FINANCE_CSV, true)
@@ -1581,6 +1707,25 @@ function bindEvents() {
   );
 
   // Plain-English 1-Click Goal Bar
+  els.goalBankBtn.addEventListener('click', () => {
+    setActiveGoal(els.goalBankBtn);
+    state.options.cleanBankMemo = true;
+    state.options.mergeDebitCredit = true;
+    state.options.splitSignedAmount = false;
+    state.options.cleanNumbers = true;
+    state.options.normalizeAccountingNumbers = true;
+    state.options.normalizeDates = 'iso-mdy';
+    state.options.trimWhitespace = true;
+    state.options.removeEmptyRows = true;
+    state.options.deduplicate = true;
+    state.options.standardizeLineEndings = true;
+    state.options.includeBom = true;
+    state.outputFormat = 'quickbooks';
+    syncControlsFromState();
+    processInput();
+    showToast('Bank CSV ready for QuickBooks / Xero import');
+  });
+
   els.goalExcelBtn.addEventListener('click', () => {
     setActiveGoal(els.goalExcelBtn);
     state.options.includeBom = true;
@@ -1652,6 +1797,17 @@ function bindEvents() {
       state.options.cleanNumbers = true;
       state.options.normalizeAccountingNumbers = true;
     }
+    if (state.lastDataset) {
+      const bkCols = detectBookkeepingColumns(state.lastDataset.headers);
+      if (bkCols.debit >= 0 && bkCols.credit >= 0) {
+        state.options.mergeDebitCredit = true;
+        state.options.splitSignedAmount = false;
+      }
+      const descIdx = bkCols.description >= 0 ? bkCols.description : bkCols.payee;
+      if (descIdx >= 0 && state.lastDataset.rows.some((r) => hasBankMemoNoise(r[descIdx]))) {
+        state.options.cleanBankMemo = true;
+      }
+    }
     state.options.trimWhitespace = true;
     state.options.removeEmptyRows = true;
     state.options.deduplicate = true;
@@ -1680,7 +1836,14 @@ function bindEvents() {
   });
 
   els.resetOptionsBtn.addEventListener('click', () => {
-    state.options = { ...DEFAULT_OPTIONS, normalizeDates: 'off' };
+    state.options = {
+      ...DEFAULT_OPTIONS,
+      normalizeDates: 'off',
+      cleanBankMemo: false,
+      mergeDebitCredit: false,
+      splitSignedAmount: false,
+    };
+    setActiveGoal(null);
     syncControlsFromState();
     processInput();
     showToast('Cleaning options reset');
@@ -1759,9 +1922,17 @@ function bindEvents() {
     els.optNormalizeDatesTarget,
     els.optIncludeBom,
     els.optExcelSafeIds,
+    els.optCleanBankMemo,
+    els.optMergeDebitCredit,
+    els.optSplitSignedAmount,
   ];
   for (const el of optionEls) {
     el.addEventListener('change', () => {
+      if (el === els.optMergeDebitCredit && els.optMergeDebitCredit.checked) {
+        els.optSplitSignedAmount.checked = false;
+      } else if (el === els.optSplitSignedAmount && els.optSplitSignedAmount.checked) {
+        els.optMergeDebitCredit.checked = false;
+      }
       readOptionsFromControls();
       if (el === els.optIncludeBom || el === els.optExcelSafeIds) {
         updateOutputView();
@@ -2026,13 +2197,8 @@ function bindEvents() {
   els.batchDownloadBtn.addEventListener('click', () => {
     if (!state.batchDataset) return;
     const meta = FORMAT_META[state.outputFormat];
-    const formatted = formatOutput(state.batchDataset, state.outputFormat, {
-      jsonPretty: state.jsonPretty,
-      sqlTableName: state.sqlTableName,
-      includeBom: state.options.includeBom,
-      excelSafeIds: state.options.excelSafeIds,
-    });
-    const fileName = `tidydata-batch-merged.${meta.ext}`;
+    const formatted = formatDatasetByChoice(state.batchDataset, state.outputFormat);
+    const fileName = `tidydata-batch-${meta.suffix || 'merged'}.${meta.ext}`;
     downloadBlob(formatted, fileName, meta.mime);
     showToast(`Downloaded ${fileName}`);
   });
